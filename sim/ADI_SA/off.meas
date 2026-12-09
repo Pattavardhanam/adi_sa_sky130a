@@ -1,0 +1,14 @@
+* Measure ADI_SA offset (trip points of the decision, Vid = INP-INN)
+.control
+
+load {cicname}.raw
+
+echo "MEAS_START"
+meas tran off_up FIND v(vid) WHEN v(dec)=0 RISE=1
+meas tran off_dn FIND v(vid) WHEN v(dec)=0 FALL=1
+let off_mid = (off_up + off_dn)/2
+let hyst = off_up - off_dn
+echo "off_mid = $&off_mid"
+echo "hyst = $&hyst"
+echo "MEAS_END"
+.endc

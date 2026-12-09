@@ -1,0 +1,43 @@
+off_up:
+  src:
+    - off_up
+  name: Trip point, rising Vid
+  min: -0.005
+  typ: 0
+  max: 0.005
+  scale: 1e3
+  digits: 3
+  unit: mV
+
+off_dn:
+  src:
+    - off_dn
+  name: Trip point, falling Vid
+  min: -0.005
+  typ: 0
+  max: 0.005
+  scale: 1e3
+  digits: 3
+  unit: mV
+
+off_mid:
+  src:
+    - off_mid
+  name: Input-referred offset (trip midpoint)
+  min: -0.005
+  typ: 0
+  max: 0.005
+  scale: 1e3
+  digits: 3
+  unit: mV
+
+hyst:
+  src:
+    - hyst
+  name: Hysteresis (up minus down trip)
+  min: -0.0005
+  typ: 0
+  max: 0.0005
+  scale: 1e3
+  digits: 3
+  unit: mV

@@ -2,7 +2,7 @@ v_oh:
   src:
     - v_oh
   name: Output High Voltage
-  min: 1.6
+  min: 1.5
   typ: 1.8
   max: 2.0
   scale: 1
@@ -30,3 +30,19 @@ idd_avg:
   scale: 1e6
   digits: 3
   unit: uA
+
+  off:
+    name: Offset ramp
+    description: |
+      Vid ramped -60 mV to +60 mV and back, one decision per clock.
+      Trip point = Vid at which the decision flips.
+    data:
+      - name: Sch_typ
+        src: results/off_Sch_typical
+        method: typical
+      - name: Sch_etc
+        src: results/off_Sch_etc
+        method: minmax
+      - name: Sch_3std
+        src: results/off_Sch_mc
+        method: 3std

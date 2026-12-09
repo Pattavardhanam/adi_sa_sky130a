@@ -1,0 +1,66 @@
+*TB_ADI_SA_SKY130A offset bench: slow Vid ramp up then down, one decision per clock
+*----------------------------------------------------------------
+* Include
+*----------------------------------------------------------------
+#ifdef Lay
+.include ../../../work/lpe/ADI_SA_lpe.spi
+#else
+.include ../../../work/xsch/ADI_SA.spice
+#endif
+*-----------------------------------------------------------------
+* OPTIONS
+*-----------------------------------------------------------------
+.option TNOM=27 GMIN=1e-15 reltol=1e-3
+*-----------------------------------------------------------------
+* PARAMETERS
+*-----------------------------------------------------------------
+.param TRF   = 100p
+.param TCLK  = 10n
+.param TD    = 5n
+.param NC    = 500
+.param AVDD  = {vdda}
+.param VCM   = 0.9
+.param VMAX  = 60m
+.param TR    = {NC*TCLK}
+.param TSTOP = {TD + 2*TR + TCLK}
+.param TSMP  = {TD + 0.35*TCLK}
+*-----------------------------------------------------------------
+* FORCE
+*-----------------------------------------------------------------
+VSS   VSS   0    dc 0
+VDD   VDD   VSS  dc {AVDD}
+VCLK  CLK   VSS  pulse(0 {AVDD} {TD} {TRF} {TRF} {TCLK/2-TRF} {TCLK})
+* differential input Vid = INP-INN: -VMAX -> +VMAX over NC clocks, then back
+Vvid  vid   0    pwl(0 {-VMAX} {TD} {-VMAX} {TD+TR} {VMAX} {TD+2*TR} {-VMAX})
+BINP  INP   VSS  V = {VCM} + v(vid)/2
+BINN  INN   VSS  V = {VCM} - v(vid)/2
+*-----------------------------------------------------------------
+* DUT
+*-----------------------------------------------------------------
+.include ../xdut.spi
+*----------------------------------------------------------------
+* Decision sampler: dec = +1.8 when INP>INN decided, -1.8 otherwise,
+* captured late in each evaluate phase, held through reset
+*----------------------------------------------------------------
+Bdin  din   0    V = v(outn) - v(outp)
+VSMP  smp   VSS  pulse(0 {AVDD} {TSMP} {TRF} {TRF} {0.1*TCLK} {TCLK})
+S1    din   dec  smp VSS SWMOD
+Chold dec   0    1p
+.model SWMOD SW(vt=0.5 vh=0.1 ron=10 roff=1G)
+.ic v(dec)=-1.8
+*----------------------------------------------------------------
+* PROBE
+*----------------------------------------------------------------
+.save v(outp) v(outn) v(vid) v(dec) v(clk) v(inp) v(inn)
+*----------------------------------------------------------------
+* NGSPICE control
+*----------------------------------------------------------------
+.tran 0.1n {TSTOP} 0 0.1n
+.control
+set num_threads=8
+unset askquit
+run
+write
+quit
+.endc
+.end
