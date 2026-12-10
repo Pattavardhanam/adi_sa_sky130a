@@ -1,0 +1,56 @@
+*TB_ADI_SA_SKY130A decision-time bench: fixed small Vid per clock, one decision per clock
+*----------------------------------------------------------------
+* Include
+*----------------------------------------------------------------
+#ifdef Lay
+.include ../../../work/lpe/ADI_SA_lpe.spi
+#else
+.include ../../../work/xsch/ADI_SA.spice
+#endif
+*-----------------------------------------------------------------
+* OPTIONS
+*-----------------------------------------------------------------
+.option TNOM=27 GMIN=1e-15 reltol=1e-3
+*-----------------------------------------------------------------
+* PARAMETERS
+*-----------------------------------------------------------------
+.param TRF   = 100p
+.param TCLK  = 20n
+.param TD    = 5n
+.param NC    = 10
+.param AVDD  = {vdda}
+.param VCM   = 0.9
+.param TSTOP = {TD + NC*TCLK + TCLK}
+.param TSMP  = {TD + 0.45*TCLK}
+*-----------------------------------------------------------------
+* FORCE
+*-----------------------------------------------------------------
+VSS   VSS   0    dc 0
+VDD   VDD   VSS  dc {AVDD}
+VCLK  CLK   VSS  pulse(0 {AVDD} {TD} {TRF} {TRF} {TCLK/2-TRF} {TCLK})
+* Vid = INP-INN steps during each reset phase: 7.5 -7.5 2 -2 0.5 -0.5 0.1 -0.1 0.02 -0.02 mV
+Vvid  vid   0    pwl(0 7.5m {TD+1*TCLK-TCLK/2} 7.5m {TD+1*TCLK-TCLK/2+TRF} -7.5m {TD+2*TCLK-TCLK/2} -7.5m {TD+2*TCLK-TCLK/2+TRF} 2m {TD+3*TCLK-TCLK/2} 2m {TD+3*TCLK-TCLK/2+TRF} -2m {TD+4*TCLK-TCLK/2} -2m {TD+4*TCLK-TCLK/2+TRF} 0.5m {TD+5*TCLK-TCLK/2} 0.5m {TD+5*TCLK-TCLK/2+TRF} -0.5m {TD+6*TCLK-TCLK/2} -0.5m {TD+6*TCLK-TCLK/2+TRF} 0.1m {TD+7*TCLK-TCLK/2} 0.1m {TD+7*TCLK-TCLK/2+TRF} -0.1m {TD+8*TCLK-TCLK/2} -0.1m {TD+8*TCLK-TCLK/2+TRF} 0.02m {TD+9*TCLK-TCLK/2} 0.02m {TD+9*TCLK-TCLK/2+TRF} -0.02m)
+BINP  INP   VSS  V = {VCM} + v(vid)/2
+BINN  INN   VSS  V = {VCM} - v(vid)/2
+*-----------------------------------------------------------------
+* DUT
+*-----------------------------------------------------------------
+.include ../xdut.spi
+*----------------------------------------------------------------
+* PROBE: din = outn-outp (positive when INP>INN decided), vmin = |outn-outp|
+*----------------------------------------------------------------
+Bdin  din   0    V = v(outn) - v(outp)
+Bmin  vmin  0    V = abs(v(outn) - v(outp))
+.save v(outp) v(outn) v(vid) v(din) v(vmin) v(clk) v(inp) v(inn)
+*----------------------------------------------------------------
+* NGSPICE control
+*----------------------------------------------------------------
+.tran 0.02n {TSTOP} 0 0.02n
+.control
+set num_threads=1
+unset askquit
+run
+write
+quit
+.endc
+.end

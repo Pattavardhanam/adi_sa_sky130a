@@ -1,0 +1,159 @@
+td1:
+  src:
+    - td1
+  name: Decision time, Vid=+7.5 mV
+  scale: 1e9
+  digits: 3
+  unit: ns
+
+dc1:
+  src:
+    - dc1
+  name: Output sign (outn-outp), Vid=+7.5 mV
+  scale: 1
+  digits: 2
+  unit: V
+
+td2:
+  src:
+    - td2
+  name: Decision time, Vid=-7.5 mV
+  scale: 1e9
+  digits: 3
+  unit: ns
+
+dc2:
+  src:
+    - dc2
+  name: Output sign (outn-outp), Vid=-7.5 mV
+  scale: 1
+  digits: 2
+  unit: V
+
+td3:
+  src:
+    - td3
+  name: Decision time, Vid=+2 mV
+  scale: 1e9
+  digits: 3
+  unit: ns
+
+dc3:
+  src:
+    - dc3
+  name: Output sign (outn-outp), Vid=+2 mV
+  scale: 1
+  digits: 2
+  unit: V
+
+td4:
+  src:
+    - td4
+  name: Decision time, Vid=-2 mV
+  scale: 1e9
+  digits: 3
+  unit: ns
+
+dc4:
+  src:
+    - dc4
+  name: Output sign (outn-outp), Vid=-2 mV
+  scale: 1
+  digits: 2
+  unit: V
+
+td5:
+  src:
+    - td5
+  name: Decision time, Vid=+0.5 mV
+  scale: 1e9
+  digits: 3
+  unit: ns
+
+dc5:
+  src:
+    - dc5
+  name: Output sign (outn-outp), Vid=+0.5 mV
+  scale: 1
+  digits: 2
+  unit: V
+
+td6:
+  src:
+    - td6
+  name: Decision time, Vid=-0.5 mV
+  scale: 1e9
+  digits: 3
+  unit: ns
+
+dc6:
+  src:
+    - dc6
+  name: Output sign (outn-outp), Vid=-0.5 mV
+  scale: 1
+  digits: 2
+  unit: V
+
+td7:
+  src:
+    - td7
+  name: Decision time, Vid=+0.1 mV
+  scale: 1e9
+  digits: 3
+  unit: ns
+
+dc7:
+  src:
+    - dc7
+  name: Output sign (outn-outp), Vid=+0.1 mV
+  scale: 1
+  digits: 2
+  unit: V
+
+td8:
+  src:
+    - td8
+  name: Decision time, Vid=-0.1 mV
+  scale: 1e9
+  digits: 3
+  unit: ns
+
+dc8:
+  src:
+    - dc8
+  name: Output sign (outn-outp), Vid=-0.1 mV
+  scale: 1
+  digits: 2
+  unit: V
+
+td9:
+  src:
+    - td9
+  name: Decision time, Vid=+0.02 mV
+  scale: 1e9
+  digits: 3
+  unit: ns
+
+dc9:
+  src:
+    - dc9
+  name: Output sign (outn-outp), Vid=+0.02 mV
+  scale: 1
+  digits: 2
+  unit: V
+
+td10:
+  src:
+    - td10
+  name: Decision time, Vid=-0.02 mV
+  scale: 1e9
+  digits: 3
+  unit: ns
+
+dc10:
+  src:
+    - dc10
+  name: Output sign (outn-outp), Vid=-0.02 mV
+  scale: 1
+  digits: 2
+  unit: V

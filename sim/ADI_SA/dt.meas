@@ -1,0 +1,29 @@
+* Measure ADI_SA decision time: clock rise -> |outn-outp| rises through 0.5*VDD (resolved)
+.control
+
+load {cicname}.raw
+
+let vhalf = 0.5*maximum(v(clk))
+echo "MEAS_START"
+meas tran td1 TRIG v(clk) VAL=$&vhalf RISE=1 TARG v(vmin) VAL=$&vhalf RISE=1
+meas tran dc1 FIND v(din) AT=14e-9
+meas tran td2 TRIG v(clk) VAL=$&vhalf RISE=2 TARG v(vmin) VAL=$&vhalf RISE=2
+meas tran dc2 FIND v(din) AT=34e-9
+meas tran td3 TRIG v(clk) VAL=$&vhalf RISE=3 TARG v(vmin) VAL=$&vhalf RISE=3
+meas tran dc3 FIND v(din) AT=54e-9
+meas tran td4 TRIG v(clk) VAL=$&vhalf RISE=4 TARG v(vmin) VAL=$&vhalf RISE=4
+meas tran dc4 FIND v(din) AT=74e-9
+meas tran td5 TRIG v(clk) VAL=$&vhalf RISE=5 TARG v(vmin) VAL=$&vhalf RISE=5
+meas tran dc5 FIND v(din) AT=94e-9
+meas tran td6 TRIG v(clk) VAL=$&vhalf RISE=6 TARG v(vmin) VAL=$&vhalf RISE=6
+meas tran dc6 FIND v(din) AT=114e-9
+meas tran td7 TRIG v(clk) VAL=$&vhalf RISE=7 TARG v(vmin) VAL=$&vhalf RISE=7
+meas tran dc7 FIND v(din) AT=134e-9
+meas tran td8 TRIG v(clk) VAL=$&vhalf RISE=8 TARG v(vmin) VAL=$&vhalf RISE=8
+meas tran dc8 FIND v(din) AT=154e-9
+meas tran td9 TRIG v(clk) VAL=$&vhalf RISE=9 TARG v(vmin) VAL=$&vhalf RISE=9
+meas tran dc9 FIND v(din) AT=174e-9
+meas tran td10 TRIG v(clk) VAL=$&vhalf RISE=10 TARG v(vmin) VAL=$&vhalf RISE=10
+meas tran dc10 FIND v(din) AT=194e-9
+echo "MEAS_END"
+.endc
