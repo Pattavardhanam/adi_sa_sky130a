@@ -92,6 +92,7 @@ def main():
     ap.add_argument("--nc", default="", help="override number of clocks, e.g. 400")
     ap.add_argument("--vdd", default="", help="supply in V, replaces the flow's Vt/Vl/Vh (e.g. 1.62)")
     ap.add_argument("--temp", default="", help="temperature in C, replaces the flow's Tt/Tl/Th (e.g. -40)")
+    ap.add_argument("--vcm", default="", help="input common mode in V, e.g. 0.6 (flow default 0.9)")
     ap.add_argument("--tclk", default="", help="clock period override, e.g. 50n (ramp lasts nc*tclk)")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
@@ -112,6 +113,9 @@ def main():
         assert n == 1, "temperature lib line not found in template"
     if a.vmax:
         txt = re.sub(r"^\.param VMAX\s*=\s*\S+", f".param VMAX  = {a.vmax}", txt, flags=re.M)
+    if a.vcm:
+        txt, n = re.subn(r"^\.param VCM\s*=\s*\S+", f".param VCM   = {a.vcm}", txt, flags=re.M)
+        assert n == 1, "VCM parameter line not found in template"
     if a.tclk:
         txt = re.sub(r"^\.param TCLK\s*=\s*\S+", f".param TCLK  = {a.tclk}", txt, flags=re.M)
     if a.nc:
@@ -133,6 +137,9 @@ def main():
             w.writerow([i, sd, up, dn, 0.5 * (up + dn)])
     mid = [0.5 * (r[2] + r[3]) for r in rows]
     bad = sum(1 for x in mid if x != x)
+    if sum(1 for x in mid if x == x) < 3:
+        print(f"n=0 (no-flip/failed: {bad})  too few valid samples - decision does not flip in the ramp at this point")
+        return 0
     n, mu, s, lo, hi = stats(mid)
     print(f"n={n} (no-flip/failed: {bad})  mean {mu:.3f} mV  sigma {s:.3f} mV (95% CI {lo:.2f}-{hi:.2f})  3sigma {3*s:.2f} mV")
     ok = [x for x in mid if x == x]
