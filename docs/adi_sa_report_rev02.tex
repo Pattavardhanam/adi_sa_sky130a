@@ -1,0 +1,131 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.5em}
+\renewcommand{\arraystretch}{1.1}
+
+\title{ADI\_SA StrongARM comparator: offset, decision time and common-mode window\\\large Revision 0.2}
+\date{December 2026}
+\author{}
+
+\begin{document}
+\maketitle
+
+\textit{Note: this report was drafted with the help of an AI model (Claude). Section~2 onwards uses simulations run by the author on the target SKY130A PDK with ngspice 46 (scripts and results in \texttt{sim/ADI\_SA}); the earlier study of the offset sources (Appendix~A) was run in a sandbox with a stand-in PDK and agrees with the target-PDK runs.}
+
+\section{Result in brief}
+The comparator's input pair M1/M2 was enlarged from 10/0.18 to \textbf{W/L = 75/1.34\,$\mu$m}, at the same W/L, with nothing else changed. On the target PDK, at TT, 27\,$^{\circ}$C, 1.8\,V the input offset is $\sigma$ = 1.00\,mV (Monte Carlo, 99 samples, 95\% CI 0.88--1.16\,mV), so $3\sigma$ = 3.0\,mV against the 5\,mV spec. Across the 18 corner combinations TT/FF/SS $\times$ $-40/27/85\,^{\circ}$C $\times$ 1.62/1.98\,V the worst point estimate of $|\mu|+3\sigma$ is 4.52\,mV (TT, 85\,$^{\circ}$C, 1.62 V), and the worst case using the upper 95\% bound of $\sigma$ is 6.0\,mV. The comparator resolves inputs down to 0.02\,mV in at most 1.1\,ns at CM = 0.9\,V and in at most 2.7\,ns at 0.8\,V (SS, $-$40\,$^{\circ}$C), 4.6\,ns at 0.7\,V. \textbf{It has a usable input common-mode window of 0.7--0.9\,V (target 0.8\,V)}: offset exceeds 5\,mV above about 1.0\,V, and the latch does not regenerate at 0.6\,V in SS, $-$40\,$^{\circ}$C. This is a new requirement on the subtractor output common mode.
+
+\section{Offset on the target PDK}
+Bench: \texttt{off.spi} ramps the differential input $-V_{max}\to+V_{max}\to-V_{max}$ over NC clocks at CM = 0.9\,V, samples one decision per clock, and records the Vid at which the decision flips (trip point $= -$offset); ramp step 0.16\,mV. Samples use the flow's seeds ($i\to$ SEED $= i+1$), the same in every corner.
+
+\textbf{TT, 27\,$^{\circ}$C, 1.8\,V:} 99 samples, mean -0.09\,mV, $\sigma$ = 1.00\,mV (95\% CI 0.88--1.16\,mV), $3\sigma$ = 3.0\,mV.
+
+\textbf{Corners.} $|\mu|+3\sigma$ includes the mean trip shift; units mV. $N$ is the number of Monte Carlo samples excluding the nominal run (29 unless marked; the FF, 85\,$^{\circ}$C, 1.62\,V corner was re-run with 99 samples because its 29-sample estimate read 5.13\,mV and was a sampling fluctuation: with 99 samples $\sigma$ = 1.43\,mV and $|\mu|+3\sigma$ = 4.40\,mV). The flow's own Vl/Vh (1.7/1.9\,V) and Th (125\,$^{\circ}$C) were replaced by 1.62/1.98\,V and 85\,$^{\circ}$C.
+
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+ & & \multicolumn{3}{c}{1.62\,V} & \multicolumn{3}{c}{1.98\,V} \\
+\cmidrule(lr){3-5}\cmidrule(l){6-8}
+Proc. & $T$ ($^{\circ}$C) & $\sigma$ & $|\mu|{+}3\sigma$ & N & $\sigma$ & $|\mu|{+}3\sigma$ & N \\
+\midrule
+TT & -40 & 1.00 & 3.30 & 29 & 0.84 & 2.75 & 29 \\
+TT & 27 & 1.25 & 4.05 & 29 & 1.01 & 3.87 & 29 \\
+TT & 85 & 1.41 & 4.52 & 29 & 1.11 & 4.11 & 29 \\
+FF & -40 & 1.04 & 3.40 & 29 & 0.89 & 3.35 & 29 \\
+FF & 27 & 1.33 & 4.26 & 29 & 1.13 & 3.71 & 29 \\
+FF & 85 & 1.43 & 4.40 & 99 & 1.28 & 4.42 & 29 \\
+SS & -40 & 0.93 & 3.11 & 29 & 0.84 & 2.83 & 29 \\
+SS & 27 & 1.14 & 3.75 & 29 & 0.95 & 3.11 & 29 \\
+SS & 85 & 1.29 & 4.24 & 29 & 1.09 & 3.51 & 29 \\
+\bottomrule
+\end{tabular}
+
+The corner $\sigma$ values rest on 29 samples ($\pm$25\% on $\sigma$) except where noted, so the pass/fail call near 4.5\,mV is statistical. Offset grows with temperature and falls with supply; the worst corner is hot and low supply, as expected from a falling overdrive. Decision chatter of about $\pm0.3$--0.6\,mV around zero input (visible as the 0.41\,mV ``hyst'' value on nearly every sample) comes from the ramp step and decision noise; it is not hysteresis and slightly inflates $\sigma$.
+
+\section{Decision time at small inputs}
+Bench \texttt{dt.spi}: one fixed differential input per clock (Vid = $\pm$7.5, 2, 0.5, 0.1, 0.02\,mV), 20\,ns clock; the decision time is the time from the clock rise until $|V_{outn}-V_{outp}|$ passes VDD/2. Nominal devices (no mismatch); inputs below about 0.3\,mV follow the small nominal offset rather than the applied sign, which is offset and not a resolution failure. Times in ns.
+
+\begin{tabular}{@{}lrrrrc@{}}
+\toprule
+Corner & CM (V) & 7.5\,mV & 0.5\,mV & max & Signs OK at $\ge$0.5\,mV \\
+\midrule
+FF, 85\,$^{\circ}$C, 1.98\,V & 0.9 & 0.42 & 0.49 & 0.49 & yes \\
+SS, 85\,$^{\circ}$C, 1.62\,V & 0.9 & 0.76 & 1.05 & 1.10 & yes \\
+SS, $-$40\,$^{\circ}$C, 1.62\,V & 0.9 & 0.64 & 0.89 & 1.25 & yes \\
+SS, $-$40\,$^{\circ}$C, 1.62\,V & 0.8 & 1.09 & 1.50 & 2.69 & yes \\
+SS, $-$40\,$^{\circ}$C, 1.62\,V & 0.7 & 3.20 & 4.63 & 4.63 & yes \\
+SS, $-$40\,$^{\circ}$C, 1.62\,V & 0.6 & \multicolumn{3}{c}{does not resolve} & NO \\
+\bottomrule
+\end{tabular}
+
+Decision time grows only logarithmically at small inputs. Against a 200\,$\mu$s decision period it is irrelevant at every working point. At CM = 0.6\,V in SS, $-$40\,$^{\circ}$C the outputs separate by only 2--16\,mV at the sampling instant: the input pair and tail barely conduct and the latch does not regenerate.
+
+\section{Input common-mode window}
+Offset versus input common mode, 20 Monte Carlo samples per point, three corners (TT: 27\,$^{\circ}$C, 1.8\,V; SS: 85\,$^{\circ}$C, 1.62\,V; FF: 85\,$^{\circ}$C, 1.98\,V). Units mV; bold = above 5\,mV.
+
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{TT} & \multicolumn{2}{c}{SS hot} & \multicolumn{2}{c}{FF hot} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+CM (V) & $\sigma$ & $|\mu|{+}3\sigma$ & $\sigma$ & $|\mu|{+}3\sigma$ & $\sigma$ & $|\mu|{+}3\sigma$ \\
+\midrule
+0.6 & 0.79 & 2.85 & 0.85 & 3.04 & 0.82 & 2.90 \\
+0.7 & 0.74 & 2.67 & 0.86 & 3.07 & 0.83 & 2.93 \\
+0.8 & 0.81 & 2.85 & 0.96 & 3.37 & 0.90 & 3.07 \\
+0.9 & 1.01 & 3.45 & 1.21 & 4.13 & 1.04 & 3.53 \\
+1.0 & 1.20 & 4.06 & 1.61 & \textbf{5.42} & 1.34 & 4.47 \\
+1.1 & 1.39 & 4.67 & 1.97 & \textbf{6.49} & 1.62 & \textbf{5.35} \\
+1.2 & 1.78 & \textbf{5.93} & 2.31 & \textbf{7.57} & 2.05 & \textbf{6.70} \\
+\bottomrule
+\end{tabular}
+
+The mismatch $\sigma$ roughly doubles from CM = 0.6\,V to 1.2\,V while the mean stays near $-0.5$\,mV. The proposed explanation, that the pair's current-factor mismatch term grows with overdrive, has not been checked by decomposition. The offset limit therefore sets the top of the window ($\le$0.9\,V; at 1.0\,V SS hot reads 5.42\,mV), and latch function in the cold slow corner sets the bottom ($\ge$0.7\,V; the failure at 0.6\,V and the 3.0--4.6\,ns resolution at 0.7\,V show that the cliff lies between them, with little margin at 0.7\,V). \textbf{Target 0.8\,V $\pm$ 0.05\,V; absolute window 0.7--0.9\,V.} The window has not been checked with mismatch at low CM in the cold slow corner, nor at FS/SF corners.
+
+\section{Against the master spec (rev 0.2.1)}
+\begin{tabular}{@{}p{4.2cm}p{5cm}p{5.6cm}@{}}
+\toprule
+Spec line & Requirement & Result \\
+\midrule
+Offset, \S11 comparator & $\le$5\,mV at comparator input (0.1\,\% FS$_P$, design goal) & $3\sigma$ $\le$ 4.52\,mV worst corner (CM 0.9\,V) \\
+Offset, \S11.1 hard limit & 0.3\,\% FS$_P$ = 15\,mV & met with large margin \\
+Hysteresis & none by default & none seen above the 0.4\,mV bench floor \\
+Auto-zero (\S12.2) & only if Monte Carlo fails 0.3\,\% & not needed \\
+Decision time at small inputs (\S15.4) & characterise & $\le$1.1\,ns at CM 0.9\,V; $\le$2.7\,ns at 0.8\,V; 4.6\,ns at 0.7\,V \\
+Input common mode & not specified & \textbf{0.8\,V $\pm$0.05\,V, to be added} \\
+Area & fits 2$\times$2 tile & pair gates 2$\times$101\,$\mu$m$^2$ \\
+\bottomrule
+\end{tabular}
+
+The 5\,mV figure is a design goal in the master spec's error budget (comparator contributes 0.10 of 0.17\,\% FS$_P$ RSS); the hard limit is 15\,mV at the comparator. The 0.75\,mV decision resolution at the multiplier output (7.5\,mV at the comparator) is a resolution and noise requirement, not an offset one: a static offset shifts the tracked point by $\varepsilon_P/0.3$ and the integrator follows it.
+
+\section{Caveats and open items}
+\begin{itemize}
+\item Corner $\sigma$ values rest on 20--100 samples. Most corners have only 29, so the upper 95\% bound on $|\mu|+3\sigma$ reaches 6.0\,mV at the worst one (TT, 85\,$^{\circ}$C, 1.62\,V); the corners above 4.2\,mV should be re-run with 100 samples. All of these remain far below the 15\,mV hard limit. Layout-dependent mismatch (gradients, LOD, routing parasitics) is not in the model.
+\item Decision-time runs use nominal devices; the CM sweep for decision time was run only at SS, $-$40\,$^{\circ}$C.
+\item Input capacitance of the 75/1.34 pair is about 0.6\,pF per input (hand estimate, not simulated); the subtractor must drive it.
+\item Not done: SR latch and output hold, clock edge rate and minimum pulse width, kickback onto the subtractor output, transient noise, power per decision, layout and post-layout (LPE) simulation, FS/SF process corners, per-device decomposition at high CM, individual sizing record ($I_D$, operating regions) required by the \S16 checklist.
+\end{itemize}
+
+\appendix
+\section{Offset sources and sizing study (stand-in PDK, sandbox)}
+The sandbox had no built PDK, so a stand-in SKY130A was assembled from the public model repository (\texttt{tools/standin\_pdk}); its 30-sample Monte Carlo reproduced the committed \texttt{off\_Sch\_mc.csv} sample for sample, and its TT, 75/1.34 results correlate with the target-PDK run at 0.993 (RMS difference 0.12\,mV). At the original sizing (10/0.18) the offset was $\sigma$ = 7.5\,mV (50 samples, 95\% CI 6.3--9.4\,mV); M1/M2 carry 98.5\% of the variance (M3/M4 1.4\%, the rest 0.1\%), split among the mismatch parameters as voff 40\%, vth0 35\%, toxe 25\%. $\sigma$ falls as $1/\sqrt{WL}$ within a few percent:
+
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+M1/M2 W/L ($\mu$m) & Area ($\mu$m$^2$) & N & $\sigma$ (mV) & $3\sigma$ (mV) & Worst-corner $\sigma$ (mV) \\
+\midrule
+10 / 0.18 & 1.8 & 50 & 7.51 & 22.5 & -- \\
+36 / 0.65 & 23 & 100 & 1.77 & 5.3 & -- \\
+56 / 1.0 & 56 & 100 & 1.24 & 3.7 & 1.84 \\
+75 / 1.34 & 101 & 100 & 0.98 & 2.9 & 1.37 \\
+\bottomrule
+\end{tabular}
+
+The 56/1.0 pair meets the limit at TT, 27\,$^{\circ}$C but not at hot and low supply ($|\mu|+3\sigma$ up to 5.9\,mV), so 75/1.34 was chosen. Worst corner on the stand-in: FF, 85\,$^{\circ}$C, 1.62\,V, $|\mu|+3\sigma$ = 4.24\,mV with 80 samples.
+
+\end{document}
