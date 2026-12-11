@@ -70,7 +70,10 @@ def main():
     ap.add_argument("--vdd", default=""); ap.add_argument("--temp", default="")
     a = ap.parse_args(); os.chdir(os.path.dirname(os.path.abspath(__file__)))
     txt = open(a.template).read(); od = os.path.dirname(a.template)
-    vdd = float(a.vdd) if a.vdd else float(re.search(r"vdda\s*=\s*([\d.]+)", txt).group(1)) if re.search(r"vdda\s*=\s*([\d.]+)", txt) else 1.8
+    if a.vdd: vdd = float(a.vdd)
+    else:
+        m = re.search(r"vdda\s*=\s*([\d.]+)", txt); mv = re.search(r'supply\.spi" (V\w+)', txt)
+        vdd = float(m.group(1)) if m else {"Vl": 1.7, "Vt": 1.8, "Vh": 1.9, "Vsl": 1.62, "Vsh": 1.98}.get(mv.group(1) if mv else "Vt", 1.8)
     print(f"VDD = {vdd} V")
     sweeps = {"eval  (clock high)": [(w, 10e-9, 0.1e-9) for w in (0.2e-9, 0.3e-9, 0.5e-9, 1e-9, 2e-9, 5e-9)],
               "reset (clock low) ": [(8e-9, w, 0.1e-9) for w in (0.2e-9, 0.5e-9, 1e-9, 2e-9, 5e-9)],
