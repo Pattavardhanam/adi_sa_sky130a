@@ -67,6 +67,7 @@ def energy(d, tclk, vdd):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--template", default="output_dt/dt_SchGtKttmmTtVt.spi")
+    ap.add_argument("--widths", default="", help="ns, comma list: replaces the eval/reset widths, e.g. 1,1.25,1.5,1.75,2")
     ap.add_argument("--vdd", default=""); ap.add_argument("--temp", default="")
     a = ap.parse_args(); os.chdir(os.path.dirname(os.path.abspath(__file__)))
     txt = open(a.template).read(); od = os.path.dirname(a.template)
@@ -78,6 +79,11 @@ def main():
     sweeps = {"eval  (clock high)": [(w, 10e-9, 0.1e-9) for w in (0.2e-9, 0.3e-9, 0.5e-9, 1e-9, 2e-9, 5e-9)],
               "reset (clock low) ": [(8e-9, w, 0.1e-9) for w in (0.2e-9, 0.5e-9, 1e-9, 2e-9, 5e-9)],
               "edge  (rise/fall) ": [(8e-9, 10e-9, w) for w in (0.05e-9, 0.2e-9, 0.5e-9, 1e-9, 2e-9, 4e-9)]}
+    if a.widths:
+        w = [float(x) * 1e-9 for x in a.widths.split(",")]
+        sweeps["eval  (clock high)"] = [(x, 10e-9, 0.1e-9) for x in w]
+        sweeps["reset (clock low) "] = [(8e-9, x, 0.1e-9) for x in w]
+        del sweeps["edge  (rise/fall) "]
     for name, cases in sweeps.items():
         print(name)
         for thi, tlo, trf in cases:

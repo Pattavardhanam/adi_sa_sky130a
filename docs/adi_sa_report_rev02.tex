@@ -8,7 +8,7 @@
 \setlength{\parskip}{0.5em}
 \renewcommand{\arraystretch}{1.1}
 
-\title{ADI\_SA StrongARM comparator: offset, decision time and common-mode window\\\large Revision 0.3}
+\title{ADI\_SA StrongARM comparator: offset, decision time and common-mode window\\\large Revision 0.4}
 \date{December 2026}
 \author{}
 
@@ -69,9 +69,27 @@ Decision time grows only logarithmically at small inputs. Against a 200\,$\mu$s 
 \section{Noise and output latch}
 \textbf{Noise.} \texttt{noise\_run.py} injects white gate-referred noise (4.1\,nV/$\sqrt{\text{Hz}}$, an assumed $g_m$ of 1\,mS) in series with each input and fits the fraction of positive decisions against Vid: $\sigma_n$ = 215\,$\mu$V rms on the target PDK (222\,$\mu$V on the stand-in), independent of the noise bandwidth chosen (233\,$\mu$V at 10\,GHz) and proportional to the density (648\,$\mu$V at three times the density). That is about 30$\times$ below the 7.5\,mV decision level, and more than 10$\times$ below it even if the assumed $g_m$ is three times too high. Latch noise, kT/C noise on the outputs and the true $g_m$ are not modelled, so this is an estimate, not a sign-off figure.
 
-\textbf{Output latch.} The StrongARM outputs return to VDD every clock, so the decision must be held for the integrator. A NAND SR latch connected directly to outp/outn loads the two outputs differently depending on its stored state and adds history-dependent offset: the trip points move from $+0.06/-0.22$\,mV to $+0.54/-0.38$\,mV or more (gap 0.27\,mV to about 1\,mV), and a $+0.5$\,mV input after a $-2$\,mV input decides wrongly. Placing minimum-size inverters (W = 0.42/0.84\,$\mu$m) between the comparator and a NOR latch (0.84/3.36\,$\mu$m) restores the unloaded trip points; with 1/2\,$\mu$m inverters a small shift (0.16\,mV) returns. \texttt{sr\_check.py} confirms on the target PDK (TT, 27\,$^{\circ}$C, 1.8\,V) that the buffered latch holds through reset, has no glitch and decides correctly at $\pm$7.5, 2 and 0.5\,mV; the direct latch fails. The suggested loading mechanism (gate capacitance of a conducting versus an off NMOS in the NAND) fits the numbers but was not isolated by a separate experiment. The extreme corners were checked on the stand-in only.
+\textbf{Output latch.} The StrongARM outputs return to VDD every clock, so the decision must be held for the integrator. A NAND SR latch connected directly to outp/outn loads the two outputs differently depending on its stored state and adds history-dependent offset: the trip points move from $+0.06/-0.22$\,mV to $+0.54/-0.38$\,mV or more (gap 0.27\,mV to about 1\,mV), and a $+0.5$\,mV input after a $-2$\,mV input decides wrongly. Placing minimum-size inverters (W = 0.42/0.84\,$\mu$m) between the comparator and a NOR latch (0.84/3.36\,$\mu$m) restores the unloaded trip points; with 1/2\,$\mu$m inverters a small shift (0.16\,mV) returns. \texttt{sr\_check.py} confirms on the target PDK (TT, 27\,$^{\circ}$C, 1.8\,V) that the buffered latch holds through reset, has no glitch and decides correctly at $\pm$7.5, 2 and 0.5\,mV; the direct latch fails. The suggested loading mechanism (gate capacitance of a conducting versus an off NMOS in the NAND) fits the numbers but was not isolated by a separate experiment. The buffered latch also passes on the target PDK at SS/85\,$^{\circ}$C/1.62\,V, FF/$-$40\,$^{\circ}$C/1.98\,V and at FS and SF (hot 1.62\,V, cold 1.98\,V).
 
 \textbf{Kickback} into the subtractor output is not simulated: the comparator fires once per 200\,$\mu$s and a disturbance into 0.6\,pF settles in nanoseconds even from a 10\,k$\Omega$ source, so it is irrelevant in this architecture unless the node is shared.
+
+\section{Clock timing, energy and FS/SF corners}
+\textbf{Timing} (\texttt{timing\_check.py}, nominal devices, comparator alone, ten decisions per run; a case passes when all six decisions at $|V_{id}|\ge0.5$\,mV resolve to $V_{DD}/2$ with the right sign). Results agree between the stand-in and the target PDK at TT and at 85\,$^{\circ}$C/1.62\,V, and FS/SF were run on the target PDK.
+
+\begin{tabular}{@{}lp{10.5cm}@{}}
+\toprule
+Parameter & Result \\
+\midrule
+Clock high (evaluate) & 0.2--0.3\,ns: 0/6 correct; 0.5\,ns: 0--2/6 (6/6 at sf cold 1.98\,V); 1\,ns and above: 6/6 in every corner tried. Minimum $\approx$1\,ns. \\
+Clock low (reset) & 1\,ns passes except sf/85\,$^{\circ}$C/1.62\,V, where 1\,ns gives 4/6 and 2\,ns gives 6/6. Minimum 2\,ns. \\
+Clock edge & $\le$0.2\,ns: 6/6. $\ge$0.5\,ns: the $+0.5$\,mV decision is wrong (not at fs and sf cold 1.98\,V): a systematic offset shift of about $+0.4$\,mV at 0.5\,ns and $+0.7$\,mV at 1\,ns (TT, trip-point sweep). \\
+Energy per decision & 2.0--2.2\,pJ (10--11\,nW at 5\,kHz); total supply charge in the bench, so an upper bound. \\
+\bottomrule
+\end{tabular}
+
+Waveforms (\texttt{plot\_timing.py}, \texttt{timing\_waves.png}) show the mechanisms. With a 0.5\,ns evaluate the tail node, which floats up to 0.35--0.4\,V during reset, has barely discharged and no differential develops before the reset starts. With a 0.2\,ns reset the comparator \emph{sticks}: outp stays at 0\,V, outn at $V_{DD}$, so every later decision repeats the first one and only the negative-$V_{id}$ decisions fail. The offset shift at slow edges is attributed to unequal turn-on of the tail and precharge devices; this was not isolated. \textbf{Requirements on the strobe generator: clock high $\ge$2\,ns, clock low $\ge$5\,ns (margin over 2\,ns), edge time $\le$0.5\,ns (0.2\,ns preferred).} All are trivial at one decision per 200\,$\mu$s.
+
+\textbf{FS/SF corners} (offset, 100 samples, $N$ = 99): fs hot 1.62\,V $|\mu|+3\sigma$ = 3.70\,mV; fs cold 1.98\,V 3.11\,mV; sf hot 1.62\,V 4.40\,mV; sf cold 1.98\,V 2.72\,mV. The sf hot result equals FF hot 1.62\,V in every printed figure and fs resembles SS: the offset follows the NMOS corner of the input pair and the PMOS corner has no visible effect, consistent with the pair carrying about 99\,\% of the variance. FS/SF therefore add no new offset information. Latch checks pass at all four points.
 
 \section{Input common-mode window}
 Offset versus input common mode, 20 Monte Carlo samples per point, three corners (TT: 27\,$^{\circ}$C, 1.8\,V; SS: 85\,$^{\circ}$C, 1.62\,V; FF: 85\,$^{\circ}$C, 1.98\,V). Units mV; bold = above 5\,mV.
@@ -103,6 +121,7 @@ Offset, \S11 comparator & $\le$5\,mV at comparator input (0.1\,\% FS$_P$, design
 Offset, \S11.1 hard limit & 0.3\,\% FS$_P$ = 15\,mV & met with large margin \\
 Hysteresis & none by default & none above 0.4\,mV with the buffered latch; direct NAND latch adds about 1\,mV \\
 Auto-zero (\S12.2) & only if Monte Carlo fails 0.3\,\% & not needed \\
+Clock timing & not specified & \textbf{high $\ge$2\,ns, low $\ge$5\,ns, edge $\le$0.5\,ns, to be added} \\
 Decision time at small inputs (\S15.4) & characterise & $\le$1.1\,ns at CM 0.9\,V; $\le$2.7\,ns at 0.8\,V; 4.6\,ns at 0.7\,V \\
 Input common mode & not specified & \textbf{0.8\,V $\pm$0.05\,V, to be added} \\
 Area & fits 2$\times$2 tile & pair gates 2$\times$101\,$\mu$m$^2$ \\
@@ -116,7 +135,7 @@ The 5\,mV figure is a design goal in the master spec's error budget (comparator 
 \item Corner $\sigma$ values rest on 20--99 samples. At the worst corner (FF, 85\,$^{\circ}$C, 1.62\,V, $N$ = 99, point estimate 4.40\,mV) the upper 95\% bound on $|\mu|+3\sigma$ is 5.1\,mV, and for the corners with $N$ = 29 it reaches 5.4\,mV; it touches the 5\,mV goal but stays far below the 15\,mV hard limit. Layout-dependent mismatch (gradients, LOD, routing parasitics) is not in the model.
 \item Decision-time runs use nominal devices; the CM sweep for decision time was run only at SS, $-$40\,$^{\circ}$C.
 \item Input capacitance of the 75/1.34 pair is about 0.6\,pF per input (hand estimate, not simulated); the subtractor must drive it.
-\item Not done: clock edge rate and minimum pulse width, kickback onto the subtractor output, transient noise, power per decision, layout and post-layout (LPE) simulation, FS/SF process corners, per-device decomposition at high CM, individual sizing record ($I_D$, operating regions) required by the \S16 checklist.
+\item Not done: kickback onto the subtractor output, transient noise, an energy figure for the comparator alone (the bench figure includes more), minimum evaluate width resolved between 0.5 and 1\,ns, minimum reset width resolved between 1 and 2\,ns, layout and post-layout (LPE) simulation, decision time and mismatch at low CM in FS/SF, per-device decomposition at high CM, individual sizing record ($I_D$, operating regions) required by the \S16 checklist.
 \end{itemize}
 
 \appendix
