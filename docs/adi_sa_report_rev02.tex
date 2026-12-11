@@ -81,13 +81,13 @@ Decision time grows only logarithmically at small inputs. Against a 200\,$\mu$s 
 Parameter & Result \\
 \midrule
 Clock high (evaluate) & 0.2--0.3\,ns: 0/6 correct; 0.5\,ns: 0--2/6 (6/6 at sf cold 1.98\,V); 1\,ns and above: 6/6 in every corner tried. Minimum $\approx$1\,ns. \\
-Clock low (reset) & 1\,ns passes except sf/85\,$^{\circ}$C/1.62\,V, where 1\,ns gives 4/6 and 2\,ns gives 6/6. Minimum 2\,ns. \\
+Clock low (reset) & 1\,ns passes except sf/85\,$^{\circ}$C/1.62\,V, where 1\,ns gives 4/6, 1.25\,ns 5/6 and 1.5\,ns and above 6/6 (steps of 0.25\,ns). Minimum 1.5\,ns. \\
 Clock edge & $\le$0.2\,ns: 6/6. $\ge$0.5\,ns: the $+0.5$\,mV decision is wrong (not at fs and sf cold 1.98\,V): a systematic offset shift of about $+0.4$\,mV at 0.5\,ns and $+0.7$\,mV at 1\,ns (TT, trip-point sweep). \\
-Energy per decision & 2.0--2.2\,pJ (10--11\,nW at 5\,kHz); total supply charge in the bench, so an upper bound. \\
+Energy per decision & 2.0--2.2\,pJ (10--11\,nW at 5\,kHz); supply current of the comparator alone (the bench supply feeds only the DUT), excluding the clock driver and input drive. \\
 \bottomrule
 \end{tabular}
 
-Waveforms (\texttt{plot\_timing.py}, \texttt{timing\_waves.png}) show the mechanisms. With a 0.5\,ns evaluate the tail node, which floats up to 0.35--0.4\,V during reset, has barely discharged and no differential develops before the reset starts. With a 0.2\,ns reset the comparator \emph{sticks}: outp stays at 0\,V, outn at $V_{DD}$, so every later decision repeats the first one and only the negative-$V_{id}$ decisions fail. The offset shift at slow edges is attributed to unequal turn-on of the tail and precharge devices; this was not isolated. \textbf{Requirements on the strobe generator: clock high $\ge$2\,ns, clock low $\ge$5\,ns (margin over 2\,ns), edge time $\le$0.5\,ns (0.2\,ns preferred).} All are trivial at one decision per 200\,$\mu$s.
+Waveforms (\texttt{plot\_timing.py}, \texttt{timing\_waves.png}) show the mechanisms. With a 0.5\,ns evaluate the tail node, which floats up to 0.35--0.4\,V during reset, has barely discharged and no differential develops before the reset starts. With a 0.2\,ns reset the comparator \emph{sticks}: outp stays at 0\,V, outn at $V_{DD}$, so every later decision repeats the first one and only the negative-$V_{id}$ decisions fail. The offset shift at slow edges is attributed to unequal turn-on of the tail and precharge devices; this was not isolated. \textbf{Requirements on the strobe generator: clock high $\ge$2\,ns, clock low $\ge$5\,ns (more than 3$\times$ the 1.5\,ns minimum), edge time $\le$0.5\,ns (0.2\,ns preferred).} All are trivial at one decision per 200\,$\mu$s.
 
 \textbf{FS/SF corners} (offset, 100 samples, $N$ = 99): fs hot 1.62\,V $|\mu|+3\sigma$ = 3.70\,mV; fs cold 1.98\,V 3.11\,mV; sf hot 1.62\,V 4.40\,mV; sf cold 1.98\,V 2.72\,mV. The sf hot result equals FF hot 1.62\,V in every printed figure and fs resembles SS: the offset follows the NMOS corner of the input pair and the PMOS corner has no visible effect, consistent with the pair carrying about 99\,\% of the variance. FS/SF therefore add no new offset information. Latch checks pass at all four points.
 
@@ -135,7 +135,7 @@ The 5\,mV figure is a design goal in the master spec's error budget (comparator 
 \item Corner $\sigma$ values rest on 20--99 samples. At the worst corner (FF, 85\,$^{\circ}$C, 1.62\,V, $N$ = 99, point estimate 4.40\,mV) the upper 95\% bound on $|\mu|+3\sigma$ is 5.1\,mV, and for the corners with $N$ = 29 it reaches 5.4\,mV; it touches the 5\,mV goal but stays far below the 15\,mV hard limit. Layout-dependent mismatch (gradients, LOD, routing parasitics) is not in the model.
 \item Decision-time runs use nominal devices; the CM sweep for decision time was run only at SS, $-$40\,$^{\circ}$C.
 \item Input capacitance of the 75/1.34 pair is about 0.6\,pF per input (hand estimate, not simulated); the subtractor must drive it.
-\item Not done: kickback onto the subtractor output, transient noise, an energy figure for the comparator alone (the bench figure includes more), minimum evaluate width resolved between 0.5 and 1\,ns, minimum reset width resolved between 1 and 2\,ns, layout and post-layout (LPE) simulation, decision time and mismatch at low CM in FS/SF, per-device decomposition at high CM, individual sizing record ($I_D$, operating regions) required by the \S16 checklist.
+\item Not done: kickback onto the subtractor output, transient noise, minimum evaluate width resolved only to between 0.5 and 1\,ns on the target PDK (1\,ns is the first passing width tried), clock-driver energy, layout and post-layout (LPE) simulation, decision time and mismatch at low CM in FS/SF, per-device decomposition at high CM, individual sizing record ($I_D$, operating regions) required by the \S16 checklist.
 \end{itemize}
 
 \appendix
