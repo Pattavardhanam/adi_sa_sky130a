@@ -165,7 +165,7 @@ C {devices/ipin.sym} 100 -100 0 0 {name=p2 lab=VSS}
 C {/home/pattavardhanam/pdk/sky130B/libs.tech/xschem/sky130_fd_pr/nfet_01v8.sym} 470 -270 0 0 {name=M1
 L=1.34
 W=75
-nf=1 
+nf=10
 mult=1
 ad="'int((nf+1)/2) * W/nf * 0.29'" 
 pd="'2*int((nf+1)/2) * (W/nf + 0.29)'"
@@ -179,7 +179,7 @@ spiceprefix=X
 C {/home/pattavardhanam/pdk/sky130B/libs.tech/xschem/sky130_fd_pr/nfet_01v8.sym} 680 -270 0 1 {name=M2
 L=1.34
 W=75
-nf=1 
+nf=10
 mult=1
 ad="'int((nf+1)/2) * W/nf * 0.29'" 
 pd="'2*int((nf+1)/2) * (W/nf + 0.29)'"
