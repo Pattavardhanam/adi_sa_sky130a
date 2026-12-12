@@ -1,107 +1,89 @@
 \documentclass[10pt,a4paper]{article}
 \usepackage[margin=2.2cm]{geometry}
 \usepackage{booktabs}
-\usepackage{amsmath}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{0.5em}
 \renewcommand{\arraystretch}{1.1}
-
 \title{ADI\_SA StrongARM comparator: layout plan\\\large Revision 0.1}
 \date{December 2026}
 \author{}
-
 \begin{document}
 \maketitle
 
-\textit{Note: this plan was drafted with the help of an AI model (Claude). Areas, resistances and capacitances below are hand estimates, not simulated or extracted numbers. The schematic and its verification are in the design record (\texttt{docs/adi\_sa\_report\_rev02.tex}, rev 0.5).}
+\textit{Note: this plan was drafted with the help of an AI model (Claude). Geometry figures are hand estimates to be replaced by measured values from the layout.}
 
-\section{Goal and exit criteria}
-Draw \texttt{design/ADI\_SA\_SKY130A/ADI\_SA.mag} from the 11-transistor schematic (M1/M2 = 75/1.34\,$\mu$m) so that:
-\begin{itemize}
-\item DRC and LVS are clean (the repository's DRC and LVS workflows pass);
-\item post-layout results are within 20\,\% of the schematic (master spec exit criterion): offset $\sigma$, decision time at CM = 0.8\,V, and the timing limits of Section~7 of the design record;
-\item the nominal (no-mismatch) offset shift caused by layout parasitics is below 0.5\,mV, i.e.\ it uses at most 10\,\% of the 5\,mV goal;
-\item the cell fits the 2$\times$2 tile named in the master spec.
-\end{itemize}
+\section{Starting point}
+The flow is the aicex one in \texttt{tech/guide/02-design-flow.md}: schematic, netlists, schematic simulation, layout, DRC, LVS, antenna, extraction, re-simulation with \texttt{VIEW=Lay}, GDS. Schematic simulation is done (report rev 0.5). \textbf{The repository currently contains no layout:} \texttt{design/ADI\_SA\_SKY130A} holds only \texttt{ADI\_SA.sch} and \texttt{ADI\_SA.md}, although the README lists \texttt{ADI\_SA.mag}. If a layout exists on the author's machine from the AIC2026 tutorial it was drawn for the original 10/0.18 pair and must be redone for 75/1.34 in any case.
 
-\section{What matters in this layout}
-The input pair M1/M2 carries 98.5\,\% of the offset variance, so the layout's job is to keep that mismatch at its random (area) value and to add no systematic offset. Everything else is secondary. In priority order:
+\section{Step 0: freeze the schematic before drawing}
 \begin{enumerate}
-\item match M1 to M2 against process gradients: common-centroid placement with identical surroundings;
-\item keep the two halves electrically symmetric: equal parasitic capacitance on net2/net3 and on outp/outn, so the layout adds no systematic offset;
-\item keep INP/INN and CLK away from each other and from the outputs (coupling shows up as offset or kick);
-\item area, which is not tight: the pair is large by design.
+\item Set the finger count in the schematic: M1/M2 \texttt{W=75 nf=10} (7.5\,$\mu$m per finger, see Section~\ref{sec:pair}). The symbol's W is the total width, so the electrical device is unchanged but the diffusion parameters (ad, as, pd, ps) change; rerun the TT offset Monte Carlo (99 samples) and the decision-time bench and confirm no change beyond sampling error.
+\item Decide on the output latch (buffered NOR latch, report \S\ref{sec:noise}). Recommendation: keep it out of this cell. \texttt{ADI\_SA} stays the 11-transistor comparator with the pins VDD, VSS, CLK, INP, INN, OUTP, OUTN, so that the verified cell is what gets laid out; the latch is a second cell.
+\item Add the pins OUTP/OUTN to the README signal table (they are missing), and \texttt{make xsch}, \texttt{make cdl}.
 \end{enumerate}
 
-\section{Input pair M1/M2}
-Each device is W = 75\,$\mu$m, L = 1.34\,$\mu$m. Proposed: 10 fingers per device of 7.5\,$\mu$m (nf = 10 per device, 20 fingers total), no multiplier. Reasons: finger width 7.5\,$\mu$m keeps the gate resistance low (hand estimate 48\,$\Omega$/sq poly gives about 27\,$\Omega$ for ten fingers in parallel when contacted at one end, about 7\,$\Omega$ with contacts at both ends, so its noise is below the 4.1\,nV/$\sqrt{\text{Hz}}$ channel noise assumed in the report) and the array stays roughly square.
+\section{Floorplan and matching of the input pair}\label{sec:pair}
+M1/M2 carry 98.5\,\% of the offset variance, so the layout effort goes there; everything else only has to be compact and symmetric.
 
-\textbf{Pattern: 2 rows $\times$ 10 columns, point-symmetric cross-coupled.}
-\begin{center}
-\begin{tabular}{@{}lcccccccccc@{}}
-\toprule
- & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & 10 \\
-\midrule
-Row 1 & A & B & B & A & A & B & B & A & A & B \\
-Row 2 & B & A & A & B & B & A & A & B & B & A \\
-\bottomrule
-\end{tabular}
-\end{center}
-A = M1, B = M2. Each device has 10 fingers and its centroid sits at the array centre in both axes (row 2 is row 1 reversed). Along a row the diffusion boundaries alternate source, drain, source, \ldots: A|B boundaries are the shared tail source (net1), A|A is the drain of M1 (net2), B|B the drain of M2 (net3). Both ends of each row come out as drain diffusions, so the outer diffusion on the left is net2 and on the right net3 with no change to the rule. Add one dummy finger at each end of each row (gate tied to VSS, same L and W as the active fingers) so that the outermost active fingers have the same neighbours as the inner ones. Surround the array with a P-tap ring (VSS).
+\textbf{Pattern.} Common centroid, interdigitated, shared source: A\,B\,B\,A repeated five times, 20 gate fingers, each device 10 fingers of W = 7.5\,$\mu$m, L = 1.34\,$\mu$m. Diffusion strips alternate drain A, source, drain B, source, drain A\ldots{}, so the tail node net1 is one continuous strap and drains A and B are each collected on their own metal. Alternative if the aspect ratio is a problem: two rows of 10 fingers with the row order reversed (ABBA\ldots{} over BAAB\ldots{}), a cross-coupled quad; costs routing symmetry, gains cancellation of vertical gradients.
 
-Rules: all fingers the same orientation (same current direction), all the same W and L, no routing over the gates other than the symmetric gate and drain buses, gate contacts at the same position on every finger.
-
-\section{Rest of the cell}
-\begin{center}
-\begin{tabular}{@{}lll@{}}
-\toprule
-Devices & Placement & Notes \\
-\midrule
-M7 (tail, 20/0.18) & below the pair, centred on the symmetry axis & shared source net1 reaches the pair tail diffusions by short, wide metal; keep net1 compact \\
-M3/M4 (NMOS latch, 20/0.18) & above the pair, mirrored about the axis & one finger group each or two fingers each in ABBA \\
-M5/M6 (PMOS latch, 40/0.18) & next row up, mirrored & in an N-well with an N-tap ring (VDD) \\
-M8--M11 (reset PMOS, 5/0.18) & top row: M9/M10 next to the outputs, M8/M11 next to net2/net3 & same N-well \\
-\bottomrule
-\end{tabular}
-\end{center}
-Everything is mirror-symmetric about a vertical axis: left half = net2/outp side, right half = net3/outn side. Mirror the routing, not just the devices: same layers, same lengths, same neighbours. INP and INN enter from the two sides on the same metal layer with equal length; keep CLK (to M7, M8--M11) in a separate row away from the inputs. Keep a ground (VSS) shield or spacing around the input routes.
-
-\textbf{Area (hand estimate).} The pair array is about 22\,$\mu$m wide and 20\,$\mu$m tall including dummies and ring, about 450\,$\mu$m$^2$; the whole comparator is likely 35 to 45\,$\mu$m on a side, about 1500\,$\mu$m$^2$. This must be checked against the actual tile dimensions before committing to the floorplan.
-
-\section{Tool choice (decision needed)}
+\textbf{Rules for the pair.}
 \begin{itemize}
-\item \textbf{Magic by hand with the SKY130 parametrised devices.} Simplest for a single block, what the repository's DRC/LVS workflows expect (\texttt{ADI\_SA.mag}). The pair is drawn as one nfet pcell per finger group with L = 1.34. Recommended.
-\item \textbf{ciccreator cells (as in the JNW libraries).} Needs a new transistor cell: the JNW\_ATR unit transistors have fixed lengths (the 5F0 cell has L = 0.94\,$\mu$m, 12 contacts, W = 8.32\,$\mu$m) and none has L = 1.34\,$\mu$m, so a new cell definition is required. Worth it only if the same pair is reused in several blocks.
+\item All 20 fingers in the same orientation (no mirrored poly) and the same pitch.
+\item Two dummy poly fingers at each end, tied to VSS, with the same L and spacing, so the end fingers see the same environment as the inner ones.
+\item One continuous guard ring (p+ tap) around the pair, connected to VSS; keep the ring identical on both sides.
+\item Drains of A and B routed with equal length and equal metal on the same layers; gates INP and INN with mirrored routing. An unequal load on net2 versus net3 is a systematic offset (and was the effect that made the first NAND latch misbehave).
+\item The tail M7 abuts the source strap of the pair so net1 is short; M7 W = 20\,$\mu$m as 4 fingers of 5\,$\mu$m, dummies at both ends.
+\item Keep clock routing away from INP/INN to avoid coupling asymmetry.
 \end{itemize}
 
-\section{Verification steps}
-\begin{center}
-\begin{tabular}{@{}p{1cm}p{6.3cm}p{7.6cm}@{}}
+\textbf{Estimated size.} Finger pitch with a shared contact strip about 1.7--1.8\,$\mu$m, so 20 active plus 4 dummy fingers about 42\,$\mu$m wide; height 7.5\,$\mu$m plus contacts, strap and ring, about 12\,$\mu$m. The whole comparator is of order 45 $\times$ 30\,$\mu$m, to be checked against the available tile (spec: 2$\times$2 tile).
+
+\textbf{Latch and reset devices.} M3/M4 (20/0.18) and M5/M6 (40/0.18) each as a symmetric pair, common centroid with 2 fingers each (ABBA), M3/M4 sharing the layout symmetry axis with M1/M2. M5/M6 in their own n-well tied to VDD with a guard ring. M8--M11 (5/0.18) as one symmetric row in the same n-well. The output nodes OUTP/OUTN should see equal metal length.
+
+\section{Procedure, aicex order}
+All commands from \texttt{work/}. Set \texttt{LIB=ADI\_SA\_SKY130A}, \texttt{CELL=ADI\_SA} in the Makefile (already set).
+
+\begin{tabular}{@{}p{0.4cm}p{4.7cm}p{9.9cm}@{}}
 \toprule
-Step & Task & Done when \\
+\# & Command & What to check \\
 \midrule
-1 & Add the buffered NOR SR latch to the schematic (author does this in Xschem) and re-run \texttt{sr\_check.py} on the schematic & schematic final and frozen before layout starts \\
-2 & Draw the pair array (Section~3), then M7, then the latch, then the reset PMOS & floorplan symmetric, no DRC errors \\
-3 & DRC (Magic) & clean \\
-4 & Extract with parasitic capacitance; LVS against the schematic netlist & LVS clean, device sizes match (nf fingers sum to 75/1.34) \\
-5 & Post-layout nominal offset and decision time (\texttt{off}, \texttt{dt} benches on the extracted netlist) at TT, FF/85/1.62 and SS/$-$40/1.62 & nominal offset shift $<$0.5\,mV; decision time within 20\,\% \\
-6 & Post-layout Monte Carlo (100 samples, TT and the worst corner) & $\sigma$ within 20\,\% of 1.00\,mV and 1.43\,mV \\
-7 & Post-layout \texttt{timing\_check.py} and \texttt{sr\_check.py} & minimum widths within 20\,\%; latch holds \\
-8 & Report update: layout figure, extracted-versus-schematic table & rev 0.6 \\
+1 & \texttt{make xsch}, \texttt{make cdl} & netlists written, 75/1.34 with \texttt{nf=10} \\
+2 & \texttt{make lview} & draw in magic with the sky130 pcells (nfet\_01v8, pfet\_01v8) using nf and the guard ring option, place per Section~\ref{sec:pair}; the cic helpers in \texttt{tech/magic/cic.tcl} (\texttt{cicarray}) help with repeats \\
+3 & \texttt{make drc} (magic) and \texttt{make kdrc} (KLayout) & zero violations; a KLayout-only violation is treated as real \\
+4 & \texttt{make lvs} (start hierarchical; switch to \texttt{LVSTCL=lvsflat.tcl} if dummy poly and taps produce port noise) & clean; the 10-finger devices must merge to the schematic W = 75 \\
+5 & \texttt{make ant} (\texttt{make antf} for the flat view) & no antenna violations on the INP/INN gates \\
+6 & \texttt{make lpe} & \texttt{lpe/ADI\_SA\_lpe.spi}; the built-in LVS of the extracted netlist must pass \\
+7 & rerun the benches with \texttt{VIEW=Lay} & see exit criteria below \\
+8 & \texttt{make gds}, \texttt{make lplot} & render for the README \\
 \bottomrule
 \end{tabular}
-\end{center}
 
-\textbf{Limits of the post-layout run.} Extracted netlists contain parasitic capacitance (and resistance if extracted with it), but the open mismatch model attaches random mismatch to the device area and does not see gradients. A good common-centroid pattern cannot be demonstrated by this simulation; it can only be shown to do no harm. Gradient effects need either a deliberate gradient experiment (a linear threshold ramp across the pair applied in the extracted netlist) or silicon. Magic extraction merges parallel fingers into one device unless told otherwise, so the mismatch of the extracted pair follows the total 75/1.34 area, as in the schematic.
+Commit the \texttt{.mag} files after step 3 and again after each later fix. \texttt{make fixbbox} and \texttt{make matchports} (dry run first) repair bounding-box and port-order problems.
 
-\section{Open items before starting}
+\section{Post-layout checks and exit criteria}
+The spec's exit criterion is post-layout within 20\,\% of the schematic.
+\begin{tabular}{@{}p{4.2cm}p{4.5cm}p{6.3cm}@{}}
+\toprule
+Check & Bench & Criterion \\
+\midrule
+Systematic offset from parasitic imbalance & \texttt{off.spi}, nominal, \texttt{VIEW=Lay} & trip shift $\le$ 0.5\,mV (against $\sigma$ = 1\,mV) \\
+Decision time & \texttt{dt.spi} at CM 0.9, 0.8\,V & within 20\,\% of the schematic \\
+Minimum widths, edge rate & \texttt{timing\_check.py} & minimum evaluate/reset widths within 20\,\%; requirements of report \S5 still met \\
+Noise & \texttt{noise\_run.py} & within 20\,\% \\
+Corners & the worst three: FF/85/1.62, SS/85/1.62, SS/$-$40/1.62 & same criteria \\
+\bottomrule
+\end{tabular}
+
+Magic's extraction has no mismatch, so post-layout Monte Carlo is not available this way: the nominal systematic offset above is the layout-specific check, and the schematic $\sigma$ is assumed to carry over if the matching rules were followed. That assumption is not verified by simulation and should be listed as such in the report.
+
+\section{Open points}
 \begin{itemize}
-\item Tile dimensions and any pin-placement rules from the master spec or the shuttle.
-\item Decision on the tool (Section~5).
-\item Final schematic with the buffered SR latch (step 1).
-\item Whether guard rings and the 1.34\,$\mu$m gate length require a design-rule exception check in Magic (no exception expected; confirm in DRC).
+\item Whether a layout from the AIC2026 tutorial already exists locally (changes step 2 to a redraw).
+\item Tile size and pin placement for the target shuttle.
+\item Whether to extract with \texttt{lper} (adds resistance, slower) after \texttt{lpe} looks acceptable.
+\item Layout of the output latch cell and the subtractor interface: separate cells.
 \end{itemize}
-
 \end{document}
