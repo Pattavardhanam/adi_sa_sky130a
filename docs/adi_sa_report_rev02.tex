@@ -2,25 +2,103 @@
 \usepackage[margin=2.2cm]{geometry}
 \usepackage{booktabs}
 \usepackage{amsmath}
+\usepackage{graphicx}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{0.5em}
 \renewcommand{\arraystretch}{1.1}
 
-\title{ADI\_SA StrongARM comparator: offset, decision time and common-mode window\\\large Revision 0.4}
+\title{ADI\_SA StrongARM comparator: design record and verification\\\large Revision 0.5}
 \date{December 2026}
 \author{}
 
 \begin{document}
 \maketitle
 
-\textit{Note: this report was drafted with the help of an AI model (Claude). Section~2 onwards uses simulations run by the author on the target SKY130A PDK with ngspice 46 (scripts and results in \texttt{sim/ADI\_SA}); the earlier study of the offset sources (Appendix~A) was run in a sandbox with a stand-in PDK and agrees with the target-PDK runs.}
+\textit{Note: this report was drafted with the help of an AI model (Claude). The circuit was simulated in two environments (Section~\ref{sec:env}): by the author on the real open\_pdks SKY130A with ngspice 46, and by the AI model in a sandbox on a stand-in SKY130A built from the public model files with ngspice 42. All numbers quoted without qualification come from the author's runs on the target PDK; stand-in results are marked as such. Scripts and result files are in \texttt{sim/ADI\_SA} of the repository \texttt{adi\_sa\_sky130a}.}
 
-\section{Result in brief}
-The comparator's input pair M1/M2 was enlarged from 10/0.18 to \textbf{W/L = 75/1.34\,$\mu$m}, at the same W/L, with nothing else changed. On the target PDK, at TT, 27\,$^{\circ}$C, 1.8\,V the input offset is $\sigma$ = 1.00\,mV (Monte Carlo, 99 samples, 95\% CI 0.88--1.16\,mV), so $3\sigma$ = 3.0\,mV against the 5\,mV spec. Across the 18 corner combinations TT/FF/SS $\times$ $-40/27/85\,^{\circ}$C $\times$ 1.62/1.98\,V the worst point estimate of $|\mu|+3\sigma$ is 4.40\,mV (FF, 85\,$^{\circ}$C, 1.62 V), and the worst case using the upper 95\% bound of $\sigma$ is 5.4\,mV. The comparator resolves inputs down to 0.02\,mV in at most 1.1\,ns at CM = 0.9\,V and in at most 2.7\,ns at 0.8\,V (SS, $-$40\,$^{\circ}$C), 4.6\,ns at 0.7\,V. \textbf{It has a usable input common-mode window of 0.7--0.9\,V (target 0.8\,V)}: offset exceeds 5\,mV above about 1.0\,V, and the latch does not regenerate at 0.6\,V in SS, $-$40\,$^{\circ}$C. This is a new requirement on the subtractor output common mode.
+\section{Summary}
+The StrongARM comparator of the MPPT detection chain originally had a Monte Carlo input offset of $\sigma\approx$ 6.7\,mV ($3\sigma\approx$ 20\,mV) against a 5\,mV design goal. Enlarging only the input pair M1/M2 from 10/0.18 to \textbf{75/1.34\,$\mu$m} brings it to $\sigma$ = 1.00\,mV at TT, 27\,$^{\circ}$C, 1.8\,V (99 samples) and $|\mu|+3\sigma\le$ 4.40\,mV in every process, temperature and supply corner simulated. The comparator also resolves 0.02\,mV inputs in at most 1.25\,ns over the usable range, has a noise of about 0.2\,mV rms, and works with a buffered SR latch. Findings that affect other blocks: the input common mode must be 0.7--0.9\,V (target 0.8\,V), and the strobe needs clock high $\ge$2\,ns, clock low $\ge$5\,ns and edges $\le$0.5\,ns.
 
-\section{Offset on the target PDK}
+\begin{tabular}{@{}p{4.1cm}p{4.2cm}p{7cm}@{}}
+\toprule
+Quantity & Requirement & Result (target PDK unless stated) \\
+\midrule
+Input offset & $\le$5\,mV, 3$\sigma$ (hard limit 15\,mV) & TT: $3\sigma$ = 3.0\,mV. 22 corners: $|\mu|{+}3\sigma\le$ 4.40\,mV (FF, 85\,$^{\circ}$C, 1.62\,V); upper 95\% bound 5.4\,mV \\
+Decision time (small input) & characterise & $\le$1.25\,ns at CM 0.9\,V; $\le$2.7\,ns at 0.8\,V; 4.6\,ns at 0.7\,V \\
+Input common mode & not yet specified & 0.7--0.9\,V, target 0.8\,V \\
+Noise (input referred) & $\ll$7.5\,mV decision level & 215\,$\mu$V rms (estimate) \\
+Hysteresis & none & none with buffered latch; a direct NAND latch adds $\approx$1\,mV \\
+Strobe timing & not yet specified & high $\ge$2\,ns, low $\ge$5\,ns, edge $\le$0.5\,ns \\
+Energy per decision & -- & about 2\,pJ ($\approx$10\,nW at 5\,kHz), comparator only \\
+\bottomrule
+\end{tabular}
+
+The 22 corners are TT/FF/SS $\times$ $-40/27/85\,^{\circ}$C $\times$ 1.62/1.98\,V plus four FS/SF points. Not yet done: layout and post-layout simulation, kickback and transient noise simulation, and anything with silicon.
+
+\section{Context and requirements}
+The MPPT controller uses perturb-and-observe: it perturbs the operating point, samples the panel power before and after in two sample-and-hold stages, subtracts the two samples (gain 10) and needs only the \emph{sign} of the difference. The StrongARM latch comparator makes that decision once per 200\,$\mu$s, strobed by a clock, with no hysteresis. The relevant lines of the master spec (\texttt{mppt\_design\_spec.tex}, rev 0.2.1) are:
+\begin{itemize}
+\item input-referred offset $\le$5\,mV at the comparator, a design goal equal to 0.1\,\% of full-scale power in the error budget (0.10 of 0.17\,\% FS$_P$ RSS); the hard limit is 0.3\,\% = 15\,mV;
+\item decision resolution 0.75\,mV at the multiplier output, i.e.\ 7.5\,mV at the comparator after the gain-10 subtractor. This is a resolution and noise requirement, not an offset one: a static offset only moves the tracked point and the loop follows it;
+\item corners TT/FF/SS, $-$40/27/85\,$^{\circ}$C, supply 1.62/1.98\,V (1.8\,V $\pm$10\,\%), 3$\sigma$ Monte Carlo;
+\item decision time at small inputs to be characterised (\S15.4).
+\end{itemize}
+
+\section{Circuit and the change made}
+The comparator is the standard 11-transistor StrongARM of the AIC2026 flow (SKY130A, 1.8\,V devices; schematic and layout in \texttt{design/ADI\_SA\_SKY130A}). The input pair M1/M2 (NMOS) steers the tail current M7 into the cross-coupled latch M3--M6; M8--M11 precharge the internal nodes and outputs while the clock is low.
+
+\begin{tabular}{@{}llll@{}}
+\toprule
+Device & Role & W/L ($\mu$m), original & W/L ($\mu$m), now \\
+\midrule
+M1, M2 & input pair (NMOS) & 10 / 0.18 & \textbf{75 / 1.34} \\
+M3, M4 & NMOS latch & 20 / 0.18 & unchanged \\
+M5, M6 & PMOS latch & 40 / 0.18 & unchanged \\
+M7 & tail (NMOS, clock) & 20 / 0.18 & unchanged \\
+M8--M11 & reset PMOS & 5 / 0.18 & unchanged \\
+\bottomrule
+\end{tabular}
+
+\textbf{Why the input pair.} The author's first 30-sample Monte Carlo of the original design gave $\sigma\approx$ 6.7\,mV. A decomposition of the offset (stand-in, Appendix~A) showed M1/M2 carry 98.5\,\% of the variance, M3/M4 1.4\,\%, the rest 0.1\,\%, so only the input pair matters. Mismatch $\sigma$ scales as $1/\sqrt{WL}$ (Pelgrom), and the stand-in sweep followed this within a few percent; 56/1.0 met the limit at TT but not at hot and low supply, so 75/1.34 (gate area 101\,$\mu$m$^2$ per device) was chosen. The W/L ratio was kept at about 56, so the tail current and the speed change little; the cost is input capacitance (about 0.6\,pF per input, hand estimate) which the subtractor must drive.
+
+\textbf{Output latch.} The StrongARM outputs return to VDD every clock, so a latch must hold the decision. A NAND SR latch directly on outp/outn loads the two outputs differently depending on its state and adds history-dependent offset (Section~\ref{sec:noise}); the recommended arrangement is minimum-size inverters (0.42/0.84\,$\mu$m) followed by a NOR latch (0.84/3.36\,$\mu$m). This is not yet in the schematic.
+
+\section{Verification method: two simulation environments}\label{sec:env}
+Every result in this report is a SPICE simulation; no silicon is involved. The same netlists, benches and Monte Carlo seeds were run in two environments:
+
+\begin{tabular}{@{}p{2.2cm}p{6.8cm}p{6.4cm}@{}}
+\toprule
+ & Target PDK (author) & Stand-in PDK (AI model, sandbox) \\
+\midrule
+PDK & real open\_pdks SKY130A build & SKY130A model files from the public \texttt{sky130\_fd\_pr} repository, mismatch placeholders patched into per-instance Gaussian draws (\texttt{tools/standin\_pdk}) \\
+Simulator & ngspice 46 & ngspice 42 \\
+Flow & aicex / cicsim, the author's machine & the same cicsim-generated netlists, run by \texttt{mc\_run.py} with the same seeds (sample $i\to$ SEED $=i+1$) \\
+Role & sign-off numbers & exploration, sizing, development of the benches, cross-check \\
+\bottomrule
+\end{tabular}
+
+Both environments use ngspice; they differ in the PDK build and the ngspice version, not in the simulator. The stand-in was validated by reproducing the author's committed 30-sample Monte Carlo of the original design: 24 of 30 samples identical, 6 one ramp step (0.24\,mV) apart.
+
+\begin{tabular}{@{}p{4.6cm}p{3.4cm}p{3.4cm}p{3.6cm}@{}}
+\toprule
+Check & Stand-in & Target PDK & Agreement \\
+\midrule
+TT/27/1.8 offset, 75/1.34 & $\sigma$ = 0.98\,mV (100 samples) & $\sigma$ = 1.00\,mV (99) & per-sample correlation 0.993, RMS difference 0.12\,mV \\
+Worst corner (FF, 85\,$^{\circ}$C, 1.62\,V) & 4.24\,mV (80 samples) & 4.40\,mV (99) & within sampling error \\
+Input-referred noise & 222\,$\mu$V & 215\,$\mu$V & 3\,\% \\
+Timing limits (TT; 85\,$^{\circ}$C, 1.62\,V) & eval, reset, edge & same & same limits, same failing decisions \\
+SR latch & found direct-latch problem, buffered passes at TT & buffered passes at TT, SS-hot, FF-cold, FS/SF & confirmed \\
+\midrule
+Only stand-in & \multicolumn{3}{p{10.4cm}}{sizing sweep, per-device variance decomposition and mismatch-parameter split, timing waveforms (Fig.~\ref{fig:wave})} \\
+Only target PDK & \multicolumn{3}{p{10.4cm}}{18-corner offset sweep, FS/SF corners, common-mode sweep, decision-time table, fine reset-width sweep} \\
+\bottomrule
+\end{tabular}
+
+The agreement shows that the sandbox pipeline and the sizing conclusions are sound. It does not show that the open mismatch model matches silicon: both environments use the same underlying model structure, and neither is a measurement.
+
+\section{Input offset (target PDK)}\label{sec:off}
 Bench: \texttt{off.spi} ramps the differential input $-V_{max}\to+V_{max}\to-V_{max}$ over NC clocks at CM = 0.9\,V, samples one decision per clock, and records the Vid at which the decision flips (trip point $= -$offset); ramp step 0.16\,mV. Samples use the flow's seeds ($i\to$ SEED $= i+1$), the same in every corner.
 
 \textbf{TT, 27\,$^{\circ}$C, 1.8\,V:} 99 samples, mean -0.09\,mV, $\sigma$ = 1.00\,mV (95\% CI 0.88--1.16\,mV), $3\sigma$ = 3.0\,mV.
@@ -66,7 +144,7 @@ SS, $-$40\,$^{\circ}$C, 1.62\,V & 0.6 & \multicolumn{3}{c}{does not resolve} & N
 
 Decision time grows only logarithmically at small inputs. Against a 200\,$\mu$s decision period it is irrelevant at every working point. At CM = 0.6\,V in SS, $-$40\,$^{\circ}$C the outputs separate by only 2--16\,mV at the sampling instant: the input pair and tail barely conduct and the latch does not regenerate.
 
-\section{Noise and output latch}
+\section{Noise and output latch}\label{sec:noise}
 \textbf{Noise.} \texttt{noise\_run.py} injects white gate-referred noise (4.1\,nV/$\sqrt{\text{Hz}}$, an assumed $g_m$ of 1\,mS) in series with each input and fits the fraction of positive decisions against Vid: $\sigma_n$ = 215\,$\mu$V rms on the target PDK (222\,$\mu$V on the stand-in), independent of the noise bandwidth chosen (233\,$\mu$V at 10\,GHz) and proportional to the density (648\,$\mu$V at three times the density). That is about 30$\times$ below the 7.5\,mV decision level, and more than 10$\times$ below it even if the assumed $g_m$ is three times too high. Latch noise, kT/C noise on the outputs and the true $g_m$ are not modelled, so this is an estimate, not a sign-off figure.
 
 \textbf{Output latch.} The StrongARM outputs return to VDD every clock, so the decision must be held for the integrator. A NAND SR latch connected directly to outp/outn loads the two outputs differently depending on its stored state and adds history-dependent offset: the trip points move from $+0.06/-0.22$\,mV to $+0.54/-0.38$\,mV or more (gap 0.27\,mV to about 1\,mV), and a $+0.5$\,mV input after a $-2$\,mV input decides wrongly. Placing minimum-size inverters (W = 0.42/0.84\,$\mu$m) between the comparator and a NOR latch (0.84/3.36\,$\mu$m) restores the unloaded trip points; with 1/2\,$\mu$m inverters a small shift (0.16\,mV) returns. \texttt{sr\_check.py} confirms on the target PDK (TT, 27\,$^{\circ}$C, 1.8\,V) that the buffered latch holds through reset, has no glitch and decides correctly at $\pm$7.5, 2 and 0.5\,mV; the direct latch fails. The suggested loading mechanism (gate capacitance of a conducting versus an off NMOS in the NAND) fits the numbers but was not isolated by a separate experiment. The buffered latch also passes on the target PDK at SS/85\,$^{\circ}$C/1.62\,V, FF/$-$40\,$^{\circ}$C/1.98\,V and at FS and SF (hot 1.62\,V, cold 1.98\,V).
@@ -74,7 +152,7 @@ Decision time grows only logarithmically at small inputs. Against a 200\,$\mu$s 
 \textbf{Kickback} into the subtractor output is not simulated: the comparator fires once per 200\,$\mu$s and a disturbance into 0.6\,pF settles in nanoseconds even from a 10\,k$\Omega$ source, so it is irrelevant in this architecture unless the node is shared.
 
 \section{Clock timing, energy and FS/SF corners}
-\textbf{Timing} (\texttt{timing\_check.py}, nominal devices, comparator alone, ten decisions per run; a case passes when all six decisions at $|V_{id}|\ge0.5$\,mV resolve to $V_{DD}/2$ with the right sign). Results agree between the stand-in and the target PDK at TT and at 85\,$^{\circ}$C/1.62\,V, and FS/SF were run on the target PDK.
+\textbf{Timing} (\texttt{timing\_check.py}, nominal devices, comparator alone, ten decisions per run; a case passes when all six decisions at $|V_{id}|\ge0.5$\,mV resolve to $V_{DD}/2$ with the right sign). The TT and 85\,$^{\circ}$C/1.62\,V runs were done in both environments (Section~\ref{sec:env}) and give the same limits and the same failing decisions; the other corners, the FS/SF points and the fine width sweep were run on the target PDK only.
 
 \begin{tabular}{@{}lp{10.5cm}@{}}
 \toprule
@@ -87,7 +165,15 @@ Energy per decision & 2.0--2.2\,pJ (10--11\,nW at 5\,kHz); supply current of the
 \bottomrule
 \end{tabular}
 
-Waveforms (\texttt{plot\_timing.py}, \texttt{timing\_waves.png}) show the mechanisms. With a 0.5\,ns evaluate the tail node, which floats up to 0.35--0.4\,V during reset, has barely discharged and no differential develops before the reset starts. With a 0.2\,ns reset the comparator \emph{sticks}: outp stays at 0\,V, outn at $V_{DD}$, so every later decision repeats the first one and only the negative-$V_{id}$ decisions fail. The offset shift at slow edges is attributed to unequal turn-on of the tail and precharge devices; this was not isolated. \textbf{Requirements on the strobe generator: clock high $\ge$2\,ns, clock low $\ge$5\,ns (more than 3$\times$ the 1.5\,ns minimum), edge time $\le$0.5\,ns (0.2\,ns preferred).} All are trivial at one decision per 200\,$\mu$s.
+Waveforms (Fig.~\ref{fig:wave}; \texttt{plot\_timing.py}, run on the stand-in at TT, 27\,$^{\circ}$C, 1.8\,V) show the mechanisms. With a 0.5\,ns evaluate the tail node, which floats up to 0.35--0.4\,V during reset, has barely discharged and no differential develops before the reset starts. With a 0.2\,ns reset the comparator \emph{sticks}: outp stays at 0\,V, outn at $V_{DD}$, so every later decision repeats the first one and only the negative-$V_{id}$ decisions fail. The offset shift at slow edges is attributed to unequal turn-on of the tail and precharge devices; this was not isolated. \textbf{Requirements on the strobe generator: clock high $\ge$2\,ns, clock low $\ge$5\,ns (more than 3$\times$ the 1.5\,ns minimum), edge time $\le$0.5\,ns (0.2\,ns preferred).} All are trivial at one decision per 200\,$\mu$s.
+
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{../sim/ADI_SA/timing_waves.png}
+\caption{Clock, outputs, M1/M2 drain nodes (net2, net3) and tail (net1) for six decisions (Vid = +7.5, $-$7.5, +2, $-$2, +0.5, $-$0.5\,mV). Left to right: reference (5\,ns/5\,ns), 0.5\,ns evaluate, 0.2\,ns reset, 2\,ns clock edges. Stand-in PDK, TT, 27\,$^{\circ}$C, 1.8\,V.}
+\label{fig:wave}
+\end{figure}
 
 \textbf{FS/SF corners} (offset, 100 samples, $N$ = 99): fs hot 1.62\,V $|\mu|+3\sigma$ = 3.70\,mV; fs cold 1.98\,V 3.11\,mV; sf hot 1.62\,V 4.40\,mV; sf cold 1.98\,V 2.72\,mV. The sf hot result equals FF hot 1.62\,V in every printed figure and fs resembles SS: the offset follows the NMOS corner of the input pair and the PMOS corner has no visible effect, consistent with the pair carrying about 99\,\% of the variance. FS/SF therefore add no new offset information. Latch checks pass at all four points.
 
@@ -112,7 +198,7 @@ CM (V) & $\sigma$ & $|\mu|{+}3\sigma$ & $\sigma$ & $|\mu|{+}3\sigma$ & $\sigma$ 
 
 The mismatch $\sigma$ roughly doubles from CM = 0.6\,V to 1.2\,V while the mean stays near $-0.5$\,mV. The proposed explanation, that the pair's current-factor mismatch term grows with overdrive, has not been checked by decomposition. The offset limit therefore sets the top of the window ($\le$0.9\,V; at 1.0\,V SS hot reads 5.42\,mV), and latch function in the cold slow corner sets the bottom ($\ge$0.7\,V; the failure at 0.6\,V and the 3.0--4.6\,ns resolution at 0.7\,V show that the cliff lies between them, with little margin at 0.7\,V). \textbf{Target 0.8\,V $\pm$ 0.05\,V; absolute window 0.7--0.9\,V.} The window has not been checked with mismatch at low CM in the cold slow corner, nor at FS/SF corners.
 
-\section{Against the master spec (rev 0.2.1)}
+\section{Comparison with the master spec (rev 0.2.1)}
 \begin{tabular}{@{}p{4.2cm}p{5cm}p{5.6cm}@{}}
 \toprule
 Spec line & Requirement & Result \\
@@ -130,16 +216,48 @@ Area & fits 2$\times$2 tile & pair gates 2$\times$101\,$\mu$m$^2$ \\
 
 The 5\,mV figure is a design goal in the master spec's error budget (comparator contributes 0.10 of 0.17\,\% FS$_P$ RSS); the hard limit is 15\,mV at the comparator. The 0.75\,mV decision resolution at the multiplier output (7.5\,mV at the comparator) is a resolution and noise requirement, not an offset one: a static offset shifts the tracked point by $\varepsilon_P/0.3$ and the integrator follows it.
 
-\section{Caveats and open items}
+
+\section{Requirements on other blocks}
 \begin{itemize}
-\item Corner $\sigma$ values rest on 20--99 samples. At the worst corner (FF, 85\,$^{\circ}$C, 1.62\,V, $N$ = 99, point estimate 4.40\,mV) the upper 95\% bound on $|\mu|+3\sigma$ is 5.1\,mV, and for the corners with $N$ = 29 it reaches 5.4\,mV; it touches the 5\,mV goal but stays far below the 15\,mV hard limit. Layout-dependent mismatch (gradients, LOD, routing parasitics) is not in the model.
-\item Decision-time runs use nominal devices; the CM sweep for decision time was run only at SS, $-$40\,$^{\circ}$C.
-\item Input capacitance of the 75/1.34 pair is about 0.6\,pF per input (hand estimate, not simulated); the subtractor must drive it.
-\item Not done: kickback onto the subtractor output, transient noise, minimum evaluate width resolved only to between 0.5 and 1\,ns on the target PDK (1\,ns is the first passing width tried), clock-driver energy, layout and post-layout (LPE) simulation, decision time and mismatch at low CM in FS/SF, per-device decomposition at high CM, individual sizing record ($I_D$, operating regions) required by the \S16 checklist.
+\item \textbf{Subtractor output common mode:} 0.8\,V $\pm$ 0.05\,V (absolute window 0.7--0.9\,V over all corners). The subtractor must also drive about 0.6\,pF per input.
+\item \textbf{Strobe generator:} clock high $\ge$2\,ns, clock low $\ge$5\,ns, edge time $\le$0.5\,ns (0.2\,ns preferred). All are trivial at one decision per 200\,$\mu$s.
+\item \textbf{Output stage:} buffered NOR SR latch as above, not a NAND latch on the raw outputs.
+\item \textbf{Supply:} 1.62--1.98\,V as in the spec; the offset is worst at low supply and high temperature.
 \end{itemize}
 
+\section{Caveats and open items}
+\begin{itemize}
+\item Corner $\sigma$ values rest on 29 or 99 samples. At the worst corner (FF, 85\,$^{\circ}$C, 1.62\,V, $N$ = 99, 4.40\,mV) the upper 95\,\% bound on $|\mu|+3\sigma$ is 5.1\,mV; for the corners with $N$ = 29 it reaches 5.4\,mV. It touches the 5\,mV goal but stays far below the 15\,mV hard limit.
+\item The mismatch model is the open SKY130A model. Layout-dependent mismatch (gradients, length-of-diffusion, routing parasitics) is not included; the spec's exit criterion for layout is post-layout results within 20\,\% of the schematic.
+\item Decision time and timing runs use nominal devices (no mismatch); the common-mode sweep for decision time was run only at SS, $-$40\,$^{\circ}$C; mismatch at low common mode in the cold slow corner, and decision time at FS/SF with low CM, were not run.
+\item The offset growth with common mode is attributed to the current-factor mismatch term rising with overdrive; this was not checked by decomposition. The loading mechanism of the NAND latch and the cause of the slow-edge offset shift were not isolated by experiment.
+\item Minimum evaluate width is known only to lie between 0.5 and 1\,ns on the target PDK (1\,ns is the first passing width tried); minimum reset width is 1.5\,ns at the worst point (steps of 0.25\,ns).
+\item Energy excludes the clock driver and input drive. Noise assumes $g_m$ = 1\,mS and 4.1\,nV/$\sqrt{\text{Hz}}$ and excludes latch and kT/C noise: an estimate, not sign-off.
+\item Not done: kickback simulation (judged irrelevant by analysis: one decision per 200\,$\mu$s into 0.6\,pF), layout and LPE simulation, the buffered latch in the schematic, the sizing record ($I_D$, operating regions) required by the \S16 checklist.
+\end{itemize}
+
+\section{Reproducing the results}
+From \texttt{sim/ADI\_SA}, with the flow installed and the PDK available. Each result file ends up in \texttt{results/}.
+
+\begin{tabular}{@{}p{5.4cm}p{9.9cm}@{}}
+\toprule
+Command & Produces \\
+\midrule
+\texttt{cicsim run --name Sch\_mc --count 100 off Sch Gt Kttmm Tt Vt --no-sha} & TT Monte Carlo offset (Section~\ref{sec:off}) \\
+\texttt{./corners.sh 30}; \texttt{./rerun100.sh} & 18-corner sweep and the 100-sample re-runs; \texttt{./corners.sh summary} prints the table \\
+\texttt{./fs\_sf.sh} & FS/SF offset, latch and timing checks \\
+\texttt{./cm\_sweep.sh} & offset versus input common mode \\
+\texttt{cicsim run --name Sch\_dt\_tt dt Sch Gt Kttmm Tt Vt}, \texttt{dt.py} & decision-time bench \\
+\texttt{python3 noise\_run.py ...} & input-referred noise \\
+\texttt{python3 sr\_check.py [--direct]} & SR latch check (needs the dt netlist above) \\
+\texttt{python3 timing\_check.py [--vdd V --temp C --widths ns,...]} & minimum widths, edge rate, energy \\
+\texttt{python3 plot\_timing.py} & Fig.~\ref{fig:wave} \\
+\bottomrule
+\end{tabular}
+
+Corner tokens: K\{tt,ff,ss,fs,sf\}mm (mismatch on), T\{l,t,h,nh\} = $-40$, 27, 125, 85\,$^{\circ}$C, V\{l,t,h,sl,sh\} = 1.7, 1.8, 1.9, 1.62, 1.98\,V. \texttt{Vsl}, \texttt{Vsh} and \texttt{Tnh} are added to the untracked \texttt{tech/} directory by \texttt{corners.sh}.
 \appendix
-\section{Offset sources and sizing study (stand-in PDK, sandbox)}
+\section{Offset sources and sizing study (stand-in PDK, sandbox)}\label{app:a}
 The sandbox had no built PDK, so a stand-in SKY130A was assembled from the public model repository (\texttt{tools/standin\_pdk}); its 30-sample Monte Carlo reproduced the committed \texttt{off\_Sch\_mc.csv} sample for sample, and its TT, 75/1.34 results correlate with the target-PDK run at 0.993 (RMS difference 0.12\,mV). At the original sizing (10/0.18) the offset was $\sigma$ = 7.5\,mV (50 samples, 95\% CI 6.3--9.4\,mV); M1/M2 carry 98.5\% of the variance (M3/M4 1.4\%, the rest 0.1\%), split among the mismatch parameters as voff 40\%, vth0 35\%, toxe 25\%. $\sigma$ falls as $1/\sqrt{WL}$ within a few percent:
 
 \begin{tabular}{@{}lrrrrr@{}}
