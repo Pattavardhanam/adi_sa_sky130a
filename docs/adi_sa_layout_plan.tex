@@ -20,7 +20,7 @@ The flow is the aicex one in \texttt{tech/guide/02-design-flow.md}: schematic, n
 \section{Step 0: freeze the schematic before drawing}
 \begin{enumerate}
 \item Set the finger count in the schematic: M1/M2 \texttt{W=75 nf=10} (7.5\,$\mu$m per finger, see Section~\ref{sec:pair}). The symbol's W is the total width, so the electrical device is unchanged but the diffusion parameters (ad, as, pd, ps) change; rerun the TT offset Monte Carlo (99 samples) and the decision-time bench and confirm no change beyond sampling error.
-\item Decide on the output latch (buffered NOR latch, report \S\ref{sec:noise}). Recommendation: keep it out of this cell. \texttt{ADI\_SA} stays the 11-transistor comparator with the pins VDD, VSS, CLK, INP, INN, OUTP, OUTN, so that the verified cell is what gets laid out; the latch is a second cell.
+\item Decide on the output latch (buffered NOR latch, report rev 0.5, ``Noise and output latch''). Recommendation: keep it out of this cell. \texttt{ADI\_SA} stays the 11-transistor comparator with the pins VDD, VSS, CLK, INP, INN, OUTP, OUTN, so that the verified cell is what gets laid out; the latch is a second cell.
 \item Add the pins OUTP/OUTN to the README signal table (they are missing), and \texttt{make xsch}, \texttt{make cdl}.
 \end{enumerate}
 
@@ -53,7 +53,7 @@ All commands from \texttt{work/}. Set \texttt{LIB=ADI\_SA\_SKY130A}, \texttt{CEL
 1 & \texttt{make xsch}, \texttt{make cdl} & netlists written, 75/1.34 with \texttt{nf=10} \\
 2 & \texttt{make lview} & draw in magic with the sky130 pcells (nfet\_01v8, pfet\_01v8) using nf and the guard ring option, place per Section~\ref{sec:pair}; the cic helpers in \texttt{tech/magic/cic.tcl} (\texttt{cicarray}) help with repeats \\
 3 & \texttt{make drc} (magic) and \texttt{make kdrc} (KLayout) & zero violations; a KLayout-only violation is treated as real \\
-4 & \texttt{make lvs} (start hierarchical; switch to \texttt{LVSTCL=lvsflat.tcl} if dummy poly and taps produce port noise) & clean; the 10-finger devices must merge to the schematic W = 75 \\
+4 & \texttt{make lvs} & clean; start hierarchical and switch to \texttt{LVSTCL=lvsflat.tcl} in the Makefile if dummy poly and taps produce port noise; the 10-finger devices must merge to the schematic W = 75 \\
 5 & \texttt{make ant} (\texttt{make antf} for the flat view) & no antenna violations on the INP/INN gates \\
 6 & \texttt{make lpe} & \texttt{lpe/ADI\_SA\_lpe.spi}; the built-in LVS of the extracted netlist must pass \\
 7 & rerun the benches with \texttt{VIEW=Lay} & see exit criteria below \\
@@ -65,13 +65,14 @@ Commit the \texttt{.mag} files after step 3 and again after each later fix. \tex
 
 \section{Post-layout checks and exit criteria}
 The spec's exit criterion is post-layout within 20\,\% of the schematic.
+
 \begin{tabular}{@{}p{4.2cm}p{4.5cm}p{6.3cm}@{}}
 \toprule
 Check & Bench & Criterion \\
 \midrule
 Systematic offset from parasitic imbalance & \texttt{off.spi}, nominal, \texttt{VIEW=Lay} & trip shift $\le$ 0.5\,mV (against $\sigma$ = 1\,mV) \\
 Decision time & \texttt{dt.spi} at CM 0.9, 0.8\,V & within 20\,\% of the schematic \\
-Minimum widths, edge rate & \texttt{timing\_check.py} & minimum evaluate/reset widths within 20\,\%; requirements of report \S5 still met \\
+Minimum widths, edge rate & \texttt{timing\_check.py} & minimum evaluate/reset widths within 20\,\%; requirements of report rev 0.5 (strobe timing) still met \\
 Noise & \texttt{noise\_run.py} & within 20\,\% \\
 Corners & the worst three: FF/85/1.62, SS/85/1.62, SS/$-$40/1.62 & same criteria \\
 \bottomrule
