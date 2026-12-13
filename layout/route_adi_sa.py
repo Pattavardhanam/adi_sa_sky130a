@@ -71,7 +71,7 @@ def py(p): return (p[1] + p[3]) // 2
 R = defaultdict(list)       # layer -> [(rect, net)]
 def add(layer, r, net): R[layer].append((tuple(r), net))
 def rect_c(cx, cy, w, h): return (cx - w // 2, cy - h // 2, cx - w // 2 + w, cy - h // 2 + h)
-PAD = H(0.32); V1 = H(0.15); V2 = H(0.2); P3 = H(0.4); W2 = H(0.32)
+PAD = H(0.32); V1 = H(0.26); V2 = H(0.28)   # magic draws contacts incl. enclosure; P3 = H(0.4); W2 = H(0.32)
 
 def via1(x, y, net):
     add('metal1', rect_c(x, y, PAD, PAD), net)
@@ -284,7 +284,7 @@ for lay, (sp, wd, ar) in RULES.items():
         if closed.difference(p).area > 1: print('NOTCH', lay, [round(v / U, 3) for v in p.bounds], closed.difference(p).area / 40000); errs += 1
         opened = p.buffer(-(wd / 2 - 0.01), join_style=2).buffer(wd / 2 - 0.01, join_style=2)
         if p.difference(opened).area > 1: print('WIDTH', lay, [round(v / U, 3) for v in p.bounds], p.difference(opened).area / 40000); errs += 1
-for vl, sp in (('via1', H(0.17)), ('via2', H(0.2))):
+for vl, sp in (('via1', H(0.06)), ('via2', H(0.12))):
     vs = [s[1] for s in shapes if s[0] == vl]
     for i in range(len(vs)):
         for j in range(i + 1, len(vs)):
@@ -292,8 +292,8 @@ for vl, sp in (('via1', H(0.17)), ('via2', H(0.2))):
 m1u = unary_union([s[1] for s in shapes if s[0] == 'metal1']); m2u = unary_union([s[1] for s in shapes if s[0] == 'metal2'])
 m3u = unary_union([s[1] for s in shapes if s[0] == 'metal3'])
 for s in shapes:
-    if s[0] == 'via1' and not (m1u.contains(s[1].buffer(H(0.085) - 1)) and m2u.contains(s[1].buffer(H(0.085) - 1))): print('ENCL via1', s[5]); errs += 1
-    if s[0] == 'via2' and not (m2u.contains(s[1].buffer(H(0.04))) and m3u.contains(s[1].buffer(H(0.065)))): print('ENCL via2', s[5]); errs += 1
+    if s[0] == 'via1' and not (m1u.contains(s[1]) and m2u.contains(s[1])): print('ENCL via1', s[5]); errs += 1
+    if s[0] == 'via2' and not (m2u.contains(s[1]) and m3u.contains(s[1])): print('ENCL via2', s[5]); errs += 1
 for r, net in R['viali']:
     b = box(*r); ok = False
     for dv in devs.values():
