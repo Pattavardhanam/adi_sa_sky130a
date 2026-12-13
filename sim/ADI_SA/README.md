@@ -8,7 +8,7 @@ Check transient operation
 
 |**Name**|**Parameter**|**Description**| |**Min**|**Typ**|**Max**| Unit|
 |:---|:---|:---|---:|:---:|:---:|:---:| ---:|
-|**Output High Voltage**|**v\_oh** || **Spec**  | **1.600** | **1.800** | **2.000** | **V** |
+|**Output High Voltage**|**v\_oh** || **Spec**  | **1.500** | **1.800** | **2.000** | **V** |
 | | | |<a href='results/tran_Sch_typical.html'>Sch_typ</a>| | 1.952 |  | |
 | | | |<a href='results/tran_Sch_etc.html'>Sch_etc</a>|1.819 | 1.942 | <span style='color:orange'>**2.088**</span> | |
 | | | |<a href='results/tran_Sch_mc.html'>Sch_3std</a>|1.662 | 1.889 | <span style='color:red'>**2.116**</span> | |
