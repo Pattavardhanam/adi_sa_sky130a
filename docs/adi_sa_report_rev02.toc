@@ -1,22 +1,39 @@
 \contentsline {chapter}{\numberline {1}Introduction}{1}{chapter.1}%
-\contentsline {section}{\numberline {1.1}Context and requirements}{1}{section.1.1}%
-\contentsline {section}{\numberline {1.2}Summary of results}{1}{section.1.2}%
-\contentsline {chapter}{\numberline {2}Circuit and design change}{2}{chapter.2}%
-\contentsline {chapter}{\numberline {3}Verification method}{3}{chapter.3}%
-\contentsline {chapter}{\numberline {4}Results}{4}{chapter.4}%
-\contentsline {section}{\numberline {4.1}Input offset (target PDK)}{4}{section.4.1}%
-\contentsline {section}{\numberline {4.2}Decision time at small inputs}{4}{section.4.2}%
-\contentsline {section}{\numberline {4.3}Input common-mode window}{5}{section.4.3}%
-\contentsline {section}{\numberline {4.4}Noise and output latch}{5}{section.4.4}%
-\contentsline {section}{\numberline {4.5}Clock timing, energy and FS/SF corners}{6}{section.4.5}%
-\contentsline {chapter}{\numberline {5}Layout and post-layout verification}{9}{chapter.5}%
-\contentsline {section}{\numberline {5.1}Layout}{9}{section.5.1}%
-\contentsline {section}{\numberline {5.2}Physical verification}{9}{section.5.2}%
-\contentsline {section}{\numberline {5.3}Post-layout simulation}{10}{section.5.3}%
-\contentsline {chapter}{\numberline {6}Discussion}{11}{chapter.6}%
-\contentsline {section}{\numberline {6.1}Comparison with the master spec}{11}{section.6.1}%
-\contentsline {section}{\numberline {6.2}Requirements on other blocks}{11}{section.6.2}%
-\contentsline {section}{\numberline {6.3}Caveats and open items}{11}{section.6.3}%
-\contentsline {chapter}{\numberline {7}Conclusion and future work}{13}{chapter.7}%
-\contentsline {chapter}{\numberline {A}Offset sources and sizing study (stand-in PDK, sandbox)}{15}{appendix.A}%
-\contentsline {chapter}{\numberline {B}Reproducing the results}{16}{appendix.B}%
+\contentsline {section}{\numberline {1.1}The problem: finding the maximum power point}{1}{section.1.1}%
+\contentsline {section}{\numberline {1.2}Why the comparator needs care}{1}{section.1.2}%
+\contentsline {section}{\numberline {1.3}Requirements}{1}{section.1.3}%
+\contentsline {section}{\numberline {1.4}Summary of results}{2}{section.1.4}%
+\contentsline {section}{\numberline {1.5}How this report is organised}{2}{section.1.5}%
+\contentsline {chapter}{\numberline {2}Circuit and design change}{3}{chapter.2}%
+\contentsline {section}{\numberline {2.1}How a StrongARM latch works}{3}{section.2.1}%
+\contentsline {section}{\numberline {2.2}The starting point: an offset three times too large}{4}{section.2.2}%
+\contentsline {section}{\numberline {2.3}Finding the cause}{4}{section.2.3}%
+\contentsline {section}{\numberline {2.4}The fix: a larger input pair}{4}{section.2.4}%
+\contentsline {section}{\numberline {2.5}Device sizes}{5}{section.2.5}%
+\contentsline {section}{\numberline {2.6}The output latch}{5}{section.2.6}%
+\contentsline {chapter}{\numberline {3}Verification method}{7}{chapter.3}%
+\contentsline {chapter}{\numberline {4}Results}{9}{chapter.4}%
+\contentsline {section}{\numberline {4.1}Input offset (target PDK)}{9}{section.4.1}%
+\contentsline {section}{\numberline {4.2}Decision time at small inputs}{10}{section.4.2}%
+\contentsline {section}{\numberline {4.3}Input common-mode window}{11}{section.4.3}%
+\contentsline {section}{\numberline {4.4}Noise and output latch}{11}{section.4.4}%
+\contentsline {section}{\numberline {4.5}Clock timing, energy and FS/SF corners}{12}{section.4.5}%
+\contentsline {chapter}{\numberline {5}Layout and post-layout verification}{14}{chapter.5}%
+\contentsline {section}{\numberline {5.1}Layout strategy}{14}{section.5.1}%
+\contentsline {subsection}{\numberline {5.1.1}Parametric cells}{14}{subsection.5.1.1}%
+\contentsline {subsection}{\numberline {5.1.2}Decisions that were taken}{14}{subsection.5.1.2}%
+\contentsline {section}{\numberline {5.2}Placement and routing}{14}{section.5.2}%
+\contentsline {subsection}{\numberline {5.2.1}Routing with a script}{15}{subsection.5.2.1}%
+\contentsline {subsection}{\numberline {5.2.2}Compacting the floorplan}{15}{subsection.5.2.2}%
+\contentsline {section}{\numberline {5.3}Physical verification}{15}{section.5.3}%
+\contentsline {section}{\numberline {5.4}Post-layout simulation}{16}{section.5.4}%
+\contentsline {subsection}{\numberline {5.4.1}Offset and decision time}{16}{subsection.5.4.1}%
+\contentsline {subsection}{\numberline {5.4.2}Clock timing and energy}{17}{subsection.5.4.2}%
+\contentsline {section}{\numberline {5.5}What is left}{17}{section.5.5}%
+\contentsline {chapter}{\numberline {6}Discussion}{20}{chapter.6}%
+\contentsline {section}{\numberline {6.1}Comparison with the master spec}{20}{section.6.1}%
+\contentsline {section}{\numberline {6.2}Requirements on other blocks}{20}{section.6.2}%
+\contentsline {section}{\numberline {6.3}Caveats and open items}{20}{section.6.3}%
+\contentsline {chapter}{\numberline {7}Conclusion and future work}{22}{chapter.7}%
+\contentsline {chapter}{\numberline {A}Offset sources and sizing study (stand-in PDK, sandbox)}{24}{appendix.A}%
+\contentsline {chapter}{\numberline {B}Reproducing the results}{25}{appendix.B}%

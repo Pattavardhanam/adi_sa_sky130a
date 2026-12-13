@@ -1,12 +1,23 @@
 \addvspace {10\p@ }
+\contentsline {figure}{\numberline {1.1}{\ignorespaces The P\&O detection chain. One decision is taken every 200\,$\mu $s; the comparator (highlighted) must tell the sign of a difference of about 7.5\,mV.}}{1}{figure.caption.2}%
 \addvspace {10\p@ }
+\contentsline {figure}{\numberline {2.1}{\ignorespaces Schematic of the comparator. M1/M2 input pair, M7 tail, M3--M6 cross-coupled latch, M8--M11 reset switches.}}{3}{figure.caption.4}%
+\contentsline {figure}{\numberline {2.2}{\ignorespaces The two clock phases. In reset both outputs sit at VDD; in evaluate one output falls according to the sign of the input.}}{4}{figure.caption.5}%
+\contentsline {figure}{\numberline {2.3}{\ignorespaces Share of offset variance by device group.}}{4}{figure.caption.6}%
+\contentsline {figure}{\numberline {2.4}{\ignorespaces Offset $\sigma $ against gate area of one input device. The dashed line is the ideal $1/\sqrt {WL}$ law anchored at the chosen point.}}{5}{figure.caption.7}%
+\contentsline {figure}{\numberline {2.5}{\ignorespaces Monte Carlo offset at TT, 27\,$^{\circ }$C, 1.8\,V before (amber) and after (navy) the change.}}{5}{figure.caption.8}%
 \addvspace {10\p@ }
+\contentsline {figure}{\numberline {3.1}{\ignorespaces Design and verification flow. The same benches run on the schematic and on the extracted layout.}}{7}{figure.caption.10}%
 \addvspace {10\p@ }
-\contentsline {figure}{\numberline {4.1}{\ignorespaces Worst-case estimate $|\mu |+3\sigma $ of the input offset in all 22 corners. The 5\,mV design goal is dashed.}}{5}{figure.caption.7}%
-\contentsline {figure}{\numberline {4.2}{\ignorespaces Offset versus input common mode in three corners (data of Table~\ref {tab:cm}). The shaded band is the usable window.}}{7}{figure.caption.10}%
-\contentsline {figure}{\numberline {4.3}{\ignorespaces Clock, outputs, M1/M2 drain nodes (net2, net3) and tail (net1) for six decisions (Vid = +7.5, $-$7.5, +2, $-$2, +0.5, $-$0.5\,mV). Left to right: reference (5\,ns/5\,ns), 0.5\,ns evaluate, 0.2\,ns reset, 2\,ns clock edges. Stand-in PDK, TT, 27\,$^{\circ }$C, 1.8\,V.}}{8}{figure.caption.12}%
+\contentsline {figure}{\numberline {4.1}{\ignorespaces Worst-case estimate $|\mu |+3\sigma $ of the input offset in all 22 corners. The 5\,mV design goal is dashed.}}{10}{figure.caption.14}%
+\contentsline {figure}{\numberline {4.2}{\ignorespaces Offset versus input common mode in three corners (data of Table~\ref {tab:cm}). The shaded band is the usable window.}}{11}{figure.caption.17}%
+\contentsline {figure}{\numberline {4.3}{\ignorespaces Clock, outputs, M1/M2 drain nodes (net2, net3) and tail (net1) for six decisions (Vid = +7.5, $-$7.5, +2, $-$2, +0.5, $-$0.5\,mV). Left to right: reference (5\,ns/5\,ns), 0.5\,ns evaluate, 0.2\,ns reset, 2\,ns clock edges. Stand-in PDK, TT, 27\,$^{\circ }$C, 1.8\,V.}}{13}{figure.caption.19}%
 \addvspace {10\p@ }
-\contentsline {figure}{\numberline {5.1}{\ignorespaces Placed and routed comparator. Numbers are the transistor indices M1--M11.}}{9}{figure.caption.13}%
+\contentsline {figure}{\numberline {5.1}{\ignorespaces Build-up of the layout: devices (n-wells and local interconnect), metal-1 gate straps and strip tops, metal-2 buses and links, metal-3 cross-coupling and rails.}}{15}{figure.caption.20}%
+\contentsline {figure}{\numberline {5.2}{\ignorespaces First routing (left) and compact placement (right), same scale.}}{16}{figure.caption.21}%
+\contentsline {figure}{\numberline {5.3}{\ignorespaces Final layout. Numbers are the transistor indices M1--M11; amber is metal 3, blue metal 2, grey metal 1, cream the n-wells.}}{17}{figure.caption.22}%
+\contentsline {figure}{\numberline {5.4}{\ignorespaces Detail of the latch region: the four latch transistors, the two PMOS wells and the two metal-3 cross-coupling wires on the centre line.}}{18}{figure.caption.23}%
+\contentsline {figure}{\numberline {5.5}{\ignorespaces Decision time against input difference in three corners. Solid: schematic; dashed: layout.}}{19}{figure.caption.26}%
 \addvspace {10\p@ }
 \addvspace {10\p@ }
 \addvspace {10\p@ }

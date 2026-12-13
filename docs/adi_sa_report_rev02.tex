@@ -10,6 +10,8 @@
 \usepackage{fancyhdr}
 \usepackage{tocloft}
 \usepackage{caption}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric}
 \usepackage{enumitem}
 \usepackage[hidelinks]{hyperref}
 
@@ -50,7 +52,7 @@
 \thispagestyle{empty}
 \sffamily
 {\color{amber}\rule{\textwidth}{3pt}}\par\vspace{1.2cm}
-{\color{navy}\large\bfseries MINI PROJECT REPORT}\par\vspace{1.4cm}
+{\color{navy}\large\bfseries TECHNICAL REPORT}\par\vspace{1.4cm}
 {\color{navy}\fontsize{26}{32}\selectfont\bfseries Design and Verification of a StrongARM Latch Comparator for an Analog MPPT Controller\par}
 \vspace{0.8cm}
 {\color{ink}\large Input offset, decision time, common-mode window, noise and timing in SKY130A\par}
@@ -69,17 +71,48 @@
 
 \pagenumbering{roman}
 \chapter*{Abstract}
-The StrongARM latch comparator in the MPPT detection chain originally showed a Monte Carlo input offset of about 6.7\,mV (1$\sigma$), three to four times the 5\,mV design goal. Enlarging only the input pair from 10/0.18 to 75/1.34\,$\mu$m reduces it to 1.00\,mV at TT, 27\,$^{\circ}$C, 1.8\,V, and the worst estimate of $|\mu|+3\sigma$ over 22 process, temperature and supply corners is 4.40\,mV. This report documents the design change, the simulation benches and their results: offset, decision time down to 0.02\,mV inputs, input common-mode window (0.7--0.9\,V), noise (about 0.2\,mV rms), output-latch loading, minimum clock widths and edge rate, and energy per decision (about 2\,pJ). All circuits were simulated in two environments, by the author on the real SKY130A PDK and by an AI model on a stand-in PDK, and the results agree. The layout (46\,$\times$\,37\,$\mu$m) passes DRC, LVS and the antenna check, and post-layout simulation shows an offset shift of $-0.12$\,mV and a decision-time increase of at most 15\,\%.
+This report follows the first block of a fully analog perturb-and-observe maximum power point tracker (MPPT), the StrongARM latch comparator, from a failing starting point to a finished, verified layout in the open SKY130A process. The comparator decides, once every 200\,$\mu$s, whether the panel power rose or fell after a perturbation; its input offset, resolution and timing therefore set how close to the true maximum power point the controller can settle. The design was taken from the AIC2026 course flow and, as drawn, showed a Monte Carlo input offset of about 6.7\,mV (1$\sigma$), roughly three times the 5\,mV design goal of the master specification.
+
+A variance decomposition showed that 98.5\,\% of the offset comes from the two input transistors. Enlarging only that pair from 10/0.18 to 75/1.34\,$\mu$m, with every other device unchanged, lowers the offset to $\sigma$ = 1.00\,mV at TT, 27\,$^{\circ}$C, 1.8\,V, and the worst case of $|\mu|+3\sigma$ over 22 process, temperature and supply corners is 4.40\,mV. The comparator resolves 0.02\,mV inputs in at most 1.25\,ns, tolerates an input common mode of 0.7--0.9\,V, has an input-referred noise of about 0.2\,mV rms, needs a buffered NOR latch at its output and a strobe with clock high $\ge$2\,ns, clock low $\ge$5\,ns and edges $\le$0.5\,ns, and uses about 2\,pJ per decision.
+
+Every simulation was run twice: by the author on the real SKY130A PDK with ngspice 46, and by an AI model on a stand-in PDK built from the public device models; the two agree. The layout, drawn in magic with PDK parametric cells and routed with a script that checks connectivity and spacing, measures $46\times37\,\mu$m, is free of design-rule violations in both magic and KLayout, matches the schematic in LVS, and passes the antenna check. Post-layout simulation of the extracted netlist shows an offset shift of $-0.12$\,mV and a decision-time increase of at most 15\,\%, inside the exit criteria of 0.5\,mV and 20\,\%. The report ends with what is not yet done, chiefly the layout of the output latch, and the requirements this block places on its neighbours.
 
 \tableofcontents
+\clearpage
 \listoffigures
+\clearpage
 \listoftables
 \clearpage
 \pagenumbering{arabic}
 
 \chapter{Introduction}
 
-\section{Context and requirements}
+\section{The problem: finding the maximum power point}
+A solar panel delivers its maximum power at one operating voltage, and that voltage moves with sunlight and temperature. A maximum power point tracker (MPPT) keeps the panel there by repeatedly perturbing the operating point and asking one question: did the power go up or down? The perturb-and-observe (P\&O) method needs nothing more than the \emph{sign} of that change. The project this report belongs to builds the whole tracker as an analog circuit in the open SKY130A process, without a microcontroller, and aims for a tape-out.
+
+The sign of the power change is produced by a short chain of blocks (Fig.~\ref{fig:chain}): a multiplier forms the power from the panel voltage and current, two sample-and-hold stages keep the power before and after the perturbation, a subtractor with a gain of 10 amplifies their difference, and a \textbf{comparator} turns that difference into a one-bit decision, which a latch holds until the next perturbation. The comparator is the first block that was designed and verified, and it is the subject of this report.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[node distance=5mm and 5mm, every node/.style={font=\sffamily\scriptsize}, blk/.style={draw=navy,fill=navyL,rounded corners=2pt,minimum height=9mm,minimum width=15mm,align=center,line width=.7pt}, hl/.style={draw=amber,fill=amber!15,rounded corners=2pt,minimum height=9mm,minimum width=15mm,align=center,line width=1.2pt}, ar/.style={-{Stealth[length=2mm]},navy,line width=.7pt}]
+\node[blk] (pv) {PV panel\\$V$, $I$};
+\node[blk,right=of pv] (mul) {multiplier\\$P=VI$};
+\node[blk,right=of mul] (sh) {2 $\times$ S\&H\\$P_{k-1}$, $P_k$};
+\node[blk,right=of sh] (sub) {subtractor\\gain 10};
+\node[hl,right=of sub] (cmp) {StrongARM\\comparator};
+\node[blk,below=6mm of cmp] (lat) {SR latch};
+\node[blk,left=of lat] (int) {integrator\\perturbation};
+\node[blk,left=of int] (dc) {DC-DC\\converter};
+\draw[ar] (pv)--(mul); \draw[ar] (mul)--(sh); \draw[ar] (sh)--(sub); \draw[ar] (sub)--(cmp); \draw[ar] (cmp)--(lat); \draw[ar] (lat)--(int); \draw[ar] (int)--(dc);
+\draw[ar] (dc.west) -| ([xshift=-4mm]pv.west) -- (pv.west);
+\end{tikzpicture}
+\caption{The P\&O detection chain. One decision is taken every 200\,$\mu$s; the comparator (highlighted) must tell the sign of a difference of about 7.5\,mV.}\label{fig:chain}
+\end{figure}
+
+\section{Why the comparator needs care}
+Three properties of the comparator matter. Its \emph{offset} shifts the point at which the decision flips; a static offset only moves the tracked point slightly, but a large or temperature-dependent one costs power. Its \emph{resolution}, set by noise and decision time, determines whether a small but real power difference is seen at all. And its \emph{timing needs} (clock widths and edges) become requirements on the clock generator. A StrongARM latch is the natural choice: it burns no static current, which suits one decision per 200\,$\mu$s, and it regenerates to full logic levels. The price is that its offset is set almost entirely by the random mismatch of its input pair, which is where this report starts.
+
+\section{Requirements}
 
 The MPPT controller uses perturb-and-observe: it perturbs the operating point, samples the panel power before and after in two sample-and-hold stages, subtracts the two samples (gain 10) and needs only the \emph{sign} of the difference. The StrongARM latch comparator makes that decision once per 200\,$\mu$s, strobed by a clock, with no hysteresis. The relevant lines of the master spec (\texttt{mppt\_design\_spec.tex}, rev 0.2.1) are:
 \begin{itemize}
@@ -113,11 +146,59 @@ Energy per decision & -- & about 2\,pJ ($\approx$10\,nW at 5\,kHz), comparator o
 
 The 22 corners are TT/FF/SS $\times$ $-40/27/85\,^{\circ}$C $\times$ 1.62/1.98\,V plus four FS/SF points.
 
+\section{How this report is organised}
+Chapter~\ref{ch:circuit} describes the circuit, the offset problem found in the starting design and the change that fixes it. Chapter~\ref{sec:env} explains how everything was simulated, twice, in two environments. Chapter~\ref{ch:results} gives the schematic-level results: offset, decision time, common-mode window, noise, output latch, clock timing and energy. Chapter~\ref{ch:layout} turns the design into a layout, verifies it physically and repeats the key simulations on the extracted netlist. Chapter~\ref{ch:disc} compares everything with the specification, lists the requirements on neighbouring blocks and states what is still open.
 
-\chapter{Circuit and design change}
 
-The comparator is the standard 11-transistor StrongARM of the AIC2026 flow (SKY130A, 1.8\,V devices; schematic and layout in \texttt{design/ADI\_SA\_SKY130A}). The input pair M1/M2 (NMOS) steers the tail current M7 into the cross-coupled latch M3--M6; M8--M11 precharge the internal nodes and outputs while the clock is low.
+\chapter{Circuit and design change}\label{ch:circuit}
 
+\section{How a StrongARM latch works}
+The comparator is the standard 11-transistor StrongARM latch of the AIC2026 flow (SKY130A, 1.8\,V devices; schematic and layout in \texttt{design/ADI\_SA\_SKY130A}), shown in Fig.~\ref{fig:schem}. It has two phases (Fig.~\ref{fig:clk}).
+
+\textbf{Reset} (clock low): the tail transistor M7 is off, so no current flows, and the four PMOS switches M8--M11 pull both outputs OUTP/OUTN and the two internal nodes net2/net3 up to VDD. The circuit stores nothing and draws no static current.
+
+\textbf{Evaluate} (clock high): M7 turns on and the input pair M1/M2 steers the tail current into net2 and net3 according to the input difference INP$-$INN. The node that is pulled lower discharges its output through M3 or M4; the cross-coupled pairs M3/M4 and M5/M6 then regenerate this small imbalance into a full logic decision within a few nanoseconds. Because the regeneration gain is large, anything that makes the two input transistors unequal --- their mismatch --- appears directly as an input-referred offset.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=.78\textwidth]{fig/schematic.pdf}
+\caption{Schematic of the comparator. M1/M2 input pair, M7 tail, M3--M6 cross-coupled latch, M8--M11 reset switches.}\label{fig:schem}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=.85\textwidth]{fig/clk_phases.pdf}
+\caption{The two clock phases. In reset both outputs sit at VDD; in evaluate one output falls according to the sign of the input.}\label{fig:clk}
+\end{figure}
+
+\section{The starting point: an offset three times too large}
+The first Monte Carlo run on the design as received (input pair 10/0.18\,$\mu$m, 30 samples) gave $\sigma\approx$ 6.7\,mV, so $3\sigma\approx$ 20\,mV against the 5\,mV goal (Fig.~\ref{fig:hist}, amber). The master spec's hard limit is 15\,mV, so the design was out of specification and not merely marginal.
+
+\section{Finding the cause}
+A one-at-a-time decomposition of the offset (the threshold-voltage, oxide-thickness and offset-voltage mismatch parameters of every transistor were perturbed in turn, stand-in PDK, Appendix~\ref{app:a}) gave the shares of Fig.~\ref{fig:var}: the input pair M1/M2 carry 98.5\,\% of the variance, the NMOS latch M3/M4 1.4\,\%, everything else together 0.1\,\%. Only the input pair needs to change, which keeps the speed, the regeneration and the clock timing of the rest of the circuit untouched.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=.72\textwidth]{fig/variance.pdf}
+\caption{Share of offset variance by device group.}\label{fig:var}
+\end{figure}
+
+\section{The fix: a larger input pair}
+Mismatch scales as $1/\sqrt{WL}$ (Pelgrom). The sizing study of Table~\ref{tab:sizing} and Fig.~\ref{fig:pelgrom} follows this law within a few percent. A 56/1.0\,$\mu$m pair met the limit at TT but not at hot, low supply, so the pair was set to \textbf{75/1.34\,$\mu$m} (gate area 101\,$\mu$m$^2$ per device). The W/L ratio was kept at about 56 so that the tail current and the speed change little; the price is input capacitance of about 0.6\,pF per input (hand estimate), which the subtractor must drive. Figure~\ref{fig:hist} shows the result: the distribution narrows from 6.7\,mV to 1.0\,mV and lies well inside the $\pm$5\,mV goal.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=.8\textwidth]{fig/pelgrom.pdf}
+\caption{Offset $\sigma$ against gate area of one input device. The dashed line is the ideal $1/\sqrt{WL}$ law anchored at the chosen point.}\label{fig:pelgrom}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=.85\textwidth]{fig/mc_hist.pdf}
+\caption{Monte Carlo offset at TT, 27\,$^{\circ}$C, 1.8\,V before (amber) and after (navy) the change.}\label{fig:hist}
+\end{figure}
+
+\section{Device sizes}
 \begin{table}[ht]
 \centering\small
 \begin{tabular}{@{}llll@{}}
@@ -134,14 +215,32 @@ M8--M11 & reset PMOS & 5 / 0.18 & unchanged \\
 \caption{Device sizes of the comparator before and after the change.}\label{tab:sizes}
 \end{table}
 
-\textbf{Why the input pair.} The author's first 30-sample Monte Carlo of the original design gave $\sigma\approx$ 6.7\,mV. A decomposition of the offset (stand-in, Appendix~\ref{app:a}) showed M1/M2 carry 98.5\,\% of the variance, M3/M4 1.4\,\%, the rest 0.1\,\%, so only the input pair matters. Mismatch $\sigma$ scales as $1/\sqrt{WL}$ (Pelgrom), and the stand-in sweep followed this within a few percent; 56/1.0 met the limit at TT but not at hot and low supply, so 75/1.34 (gate area 101\,$\mu$m$^2$ per device) was chosen. The W/L ratio was kept at about 56, so the tail current and the speed change little; the cost is input capacitance (about 0.6\,pF per input, hand estimate) which the subtractor must drive.
-
-\textbf{Output latch.} The StrongARM outputs return to VDD every clock, so a latch must hold the decision. A NAND SR latch directly on outp/outn loads the two outputs differently depending on its state and adds history-dependent offset (Section~\ref{sec:noise}); the recommended arrangement is minimum-size inverters (0.42/0.84\,$\mu$m) followed by a NOR latch (0.84/3.36\,$\mu$m). This is not yet in the schematic.
+\section{The output latch}
+The StrongARM outputs return to VDD every clock, so a latch must hold the decision. A NAND SR latch directly on outp/outn loads the two outputs differently depending on its state and adds history-dependent offset (Section~\ref{sec:noise}); the recommended arrangement is minimum-size inverters (0.42/0.84\,$\mu$m) followed by a NOR latch (0.84/3.36\,$\mu$m). This is not yet in the schematic.
 
 
 \chapter{Verification method}\label{sec:env}
 
-Every result in this report is a SPICE simulation; no silicon is involved. The same netlists, benches and Monte Carlo seeds were run in two environments:
+Every result in this report is a SPICE simulation; no silicon is involved. A design is only believable if somebody else can rerun it, so the work was set up so that the same netlists, benches and Monte Carlo seeds could be run in two independent environments, one on the real PDK by the author and one on a stand-in PDK by an AI model (Table~\ref{tab:env}). Figure~\ref{fig:flow} shows the flow: the schematic is netlisted and simulated at the schematic level; later the layout is checked and extracted, and the same benches run on the extracted netlist.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[node distance=4mm and 5mm, every node/.style={font=\sffamily\scriptsize}, blk/.style={draw=navy,fill=navyL,rounded corners=2pt,minimum height=8mm,minimum width=22mm,align=center,line width=.7pt}, ar/.style={-{Stealth[length=2mm]},navy,line width=.7pt}]
+\node[blk] (sch) {schematic\\(Xschem)};
+\node[blk,right=of sch] (net) {netlist\\+ benches};
+\node[blk,right=of net] (mc) {Monte Carlo\\22 corners};
+\node[blk,right=of mc] (res) {results\\(CSV, tables)};
+\node[blk,below=8mm of sch] (lay) {layout\\(magic)};
+\node[blk,right=of lay] (ver) {DRC, LVS,\\antenna};
+\node[blk,right=of ver] (lpe) {extraction\\(LPE)};
+\node[blk,right=of lpe] (post) {post-layout\\benches};
+\draw[ar] (sch)--(net); \draw[ar] (net)--(mc); \draw[ar] (mc)--(res);
+\draw[ar] (sch)--(lay); \draw[ar] (lay)--(ver); \draw[ar] (ver)--(lpe); \draw[ar] (lpe)--(post);
+\draw[ar] (post.north) -- ++(0,3mm) -| (res.south);
+\end{tikzpicture}
+\caption{Design and verification flow. The same benches run on the schematic and on the extracted layout.}\label{fig:flow}
+\end{figure}
+
 
 \begin{table}[ht]
 \centering\small
@@ -183,6 +282,8 @@ The agreement shows that the sandbox pipeline and the sizing conclusions are sou
 
 
 \chapter{Results}\label{ch:results}
+This chapter follows the questions a user of the comparator would ask in turn: how large is the offset and how does it vary over process, temperature and supply; how fast does it decide and how small an input can it still resolve; at which input common mode does it work; how much noise and how much loading from the output latch does it tolerate; what clock timing does it need; and what does it cost in energy. All results here are for the schematic with the nominal or Monte Carlo devices as stated; the layout follows in Chapter~\ref{ch:layout}.
+
 \section{Input offset (target PDK)}\label{sec:off}
 
 Bench: \texttt{off.spi} ramps the differential input $-V_{max}\to+V_{max}\to-V_{max}$ over NC clocks at CM = 0.9\,V, samples one decision per clock, and records the Vid at which the decision flips (trip point $= -$offset); ramp step 0.16\,mV. Samples use the flow's seeds ($i\to$ SEED $= i+1$), the same in every corner.
@@ -321,16 +422,54 @@ Waveforms (Fig.~\ref{fig:wave}; \texttt{plot\_timing.py}, run on the stand-in at
 
 \chapter{Layout and post-layout verification}\label{ch:layout}
 
-\section{Layout}
-The comparator is drawn in magic with the PDK parametric cells (one cell per transistor group, guard ring included) and routed with a Python generator (\texttt{layout/route\_adi\_sa.py}) that also checks connectivity and spacing before the file is written. The input pair is two separate 10-finger cells, M1 and M2, side by side 0.7\,$\mu$m apart (ring to ring); no dummy fingers and no common-centroid interleaving were used, because the offset budget is set by random mismatch ($\sigma$ = 1.0\,mV, section~\ref{sec:off}) and not by gradients over a 40\,$\mu$m cell. The cross-coupled latch M3--M6 sits on the centre line directly above the pair, so the output nodes OUTP/OUTN are about 4\,$\mu$m of wire. Source and drain strips go to met2 buses, the gate fingers of each device are strapped in met1 and joined by met2, and the cross-coupled gate connections and the clock, supply and ground rails use met3. The cell measures $46.0\times36.7\,\mu$m. Pin positions are not fixed: the cell will be placed in the MPPT chip.
+A schematic that works says little about the circuit that will be fabricated: wires add capacitance, devices sit at different distances from each other and the process imposes spacing rules. This chapter describes how the comparator was drawn, how it was checked against those rules and against the schematic, and what the extracted wiring does to the performance of Chapter~\ref{ch:results}.
+
+\section{Layout strategy}
+\subsection{Parametric cells}
+The transistors are not drawn polygon by polygon. The PDK parametric cells of magic generate each transistor group (fingers, contacts, diffusion, guard ring) from its width, length and finger count, which guarantees that every device is design-rule clean by construction. The schematic was imported into magic as a SPICE netlist to create one parametric cell per device group: M1 and M2 (75/1.34\,$\mu$m, 10 fingers each), M3, M4 and M7 (20/0.18, 4 fingers), M5 and M6 (40/0.18, 8 fingers) and M8--M11 (5/0.18, one finger). The automatic placement script of the flow could not be used because it only knows the cell library of another process, so placement and routing are explicit.
+
+\subsection{Decisions that were taken}
+\begin{itemize}
+\item \textbf{Two separate input transistors, no dummies, no interleaving.} The offset budget is set by random mismatch ($\sigma$ = 1.0\,mV, Section~\ref{sec:off}); systematic gradients over a cell of 40\,$\mu$m would add a few tenths of a millivolt at most. M1 and M2 are placed as close as the rules allow (0.7\,$\mu$m ring to ring) and mirrored about the centre line, so that both see the same environment. Interleaving the fingers (A--B--B--A) would help against gradients but needs new cells, more routing and costs parasitic capacitance on the input nodes; dummy fingers would improve the matching of the outer fingers, which on a 10-finger device is a small effect.
+\item \textbf{Latch on the centre line.} The cross-coupled latch M3--M6 is the speed-critical part and its outputs are the nodes that carry the largest voltage swing. It is placed directly above the centre of the input pair, so the cross-coupling wires are about 4\,$\mu$m long.
+\item \textbf{Guard rings and substrate.} Every parametric cell carries its own guard ring. The PMOS rings (n-wells) and the ring of the tail transistor M7 are tied to the supply; the other NMOS rings sit on the common substrate. Tying them to ground explicitly is possible and costs only a few small wires; it was left out in this revision.
+\item \textbf{Pins.} Pin positions are not fixed: the cell will be placed inside the MPPT chip and the pins will follow the chip floorplan.
+\end{itemize}
+
+\section{Placement and routing}
+\subsection{Routing with a script}
+The routing was generated by a Python script (\texttt{layout/route\_adi\_sa.py}), because the wiring of eleven devices with 40 contact strips each is regular, and a script can check every wire it adds. For each device the script connects all source strips to one metal-2 bus at one end and all drain strips to another bus at the opposite end (Fig.~\ref{fig:stages}); the gate fingers, which alternate between top and bottom contacts, are strapped in metal 1 and joined by a vertical metal-2 link; the cross-coupled gate connections, the clock and the supplies use metal 3. Before it writes the layout file the script builds the connectivity of everything it drew, confirms that each net forms a single piece and no two nets touch, and tests metal spacing, width, area and via enclosure against the rules. The final layout has 110 metal-1, 168 metal-2 and 19 metal-3 shapes.
 
 \begin{figure}[ht]
 \centering
-\includegraphics[width=.8\textwidth]{fig/layout.pdf}
-\caption{Placed and routed comparator. Numbers are the transistor indices M1--M11.}
+\includegraphics[width=\textwidth]{fig/layout_stages.pdf}
+\caption{Build-up of the layout: devices (n-wells and local interconnect), metal-1 gate straps and strip tops, metal-2 buses and links, metal-3 cross-coupling and rails.}\label{fig:stages}
+\end{figure}
+
+\subsection{Compacting the floorplan}
+The first routing used generous channels and measured $53.4\times48.6\,\mu$m (Fig.~\ref{fig:oldnew}, left). Since the speed and the kickback of a latch comparator depend on the length of its internal wires, the placement was tightened: the rings of neighbouring cells were brought to 0.7\,$\mu$m, the n-wells to 0.6--0.8\,$\mu$m from the n-type taps and the latch pulled onto the centre line. The cell now measures $46.0\times36.7\,\mu$m, 35\,\% less area (Fig.~\ref{fig:oldnew}, right and Fig.~\ref{fig:layout}). The routing was regenerated automatically, and the script's checks passed again.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{fig/layout_old_new.pdf}
+\caption{First routing (left) and compact placement (right), same scale.}\label{fig:oldnew}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=.85\textwidth]{fig/layout.pdf}
+\caption{Final layout. Numbers are the transistor indices M1--M11; amber is metal 3, blue metal 2, grey metal 1, cream the n-wells.}\label{fig:layout}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=.7\textwidth]{fig/layout_latch.pdf}
+\caption{Detail of the latch region: the four latch transistors, the two PMOS wells and the two metal-3 cross-coupling wires on the centre line.}\label{fig:latchzoom}
 \end{figure}
 
 \section{Physical verification}
+The layout was checked with four independent tools, all on the target PDK. Magic's design-rule check (full style) and the KLayout rule deck of the PDK test the geometry; netgen compares the transistors and connections extracted from the layout with the schematic (LVS); the antenna check looks for gate-damage risk during manufacturing. Table~\ref{tab:phys} shows that all pass. The extracted netlist, which also carries the parasitic capacitors, was compared with the schematic too and also matches.
+
 \begin{table}[ht]
 \centering
 \begin{tabular}{@{}p{.5\textwidth}p{.4\textwidth}@{}}
@@ -344,12 +483,16 @@ Antenna check & 0 errors \\
 LVS of the extracted netlist (with parasitic capacitors) & match \\
 \bottomrule
 \end{tabular}
-\caption{Physical verification of the final layout, run by the author on the target PDK.}
+\caption{Physical verification of the final layout, run by the author on the target PDK.}\label{tab:phys}
 \end{table}
-Only the guard ring of M7 and the n-wells of the PMOS devices are tied to a supply explicitly; the other NMOS rings sit on the common substrate. The first routing attempt failed magic DRC (204 errors) because the contact layers were drawn at the bare cut size instead of the size magic expects, including enclosure (0.26\,$\mu$m for via1, 0.28\,$\mu$m for via2); KLayout, which uses the real cut size, was clean throughout.
+
+The path to a clean result had two instructive steps. A first attempt at metal-2 and metal-3 connections drew the contact layers at the bare cut size, and magic's rule check reported 204 errors (via 1 width below 0.26\,$\mu$m, via 2 below 0.28\,$\mu$m): in this technology magic expects the contact drawn including its metal enclosure. KLayout, which checks the real cut, was clean from the start. And before routing, 108 errors of the minimum-area rule for metal 1 appeared on the unconnected gate contacts of the small devices; they vanished once metal wires covered the contacts, which confirmed that they were artefacts of the unfinished layout and not real problems.
 
 \section{Post-layout simulation}
-The extracted netlist (parasitic capacitance only, no mismatch) is simulated with the same benches as the schematic.
+The extracted netlist (parasitic capacitance, no mismatch) is simulated with the same benches as the schematic.
+
+\subsection{Offset and decision time}
+Table~\ref{tab:post} and Fig.~\ref{fig:dtvid} compare the two. The systematic offset shift is about $-0.12$\,mV, against an exit criterion of 0.5\,mV. The apparent hysteresis rises from the 0.17\,mV resolution floor of the ramp to 0.41\,mV, probably residual charge on the output nodes; it is two orders of magnitude below the 7.5\,mV decision resolution. Decision time at 7.5\,mV grows by 3 to 15\,\%, inside the 20\,\% criterion. At inputs below the offset shift (0.02\,mV) it roughly doubles in the slow corner, which is the input falling inside the unresolved band and not a speed loss. Pulling the latch onto the centre line improved decision time by only 1 to 3 percentage points compared with the first placement, so the remaining slowdown is mostly the diffusion and well capacitance of the devices themselves, which no layout can remove.
 
 \begin{table}[ht]
 \centering
@@ -359,21 +502,29 @@ The extracted netlist (parasitic capacitance only, no mismatch) is simulated wit
 \midrule
 Trip point, up / down [mV] & +0.085 / $-$0.085 & +0.085 / $-$0.325 & \\
 Offset (mid) [mV] & 0.00 & $-$0.12 & \\
-td $+7.5$\,mV, TT [ns] & 0.535 & 0.579 & +8\,\% \\
-td $-7.5$\,mV, TT [ns] & 0.513 & 0.561 & +9\,\% \\
-td $+7.5$\,mV, SS/$-$40\,$^{\circ}$C [ns] & 0.644 & 0.724 & +12\,\% \\
-td $-7.5$\,mV, SS/$-$40\,$^{\circ}$C [ns] & 0.605 & 0.693 & +15\,\% \\
-td $+7.5$\,mV, FF/hot [ns] & 0.461 & 0.475 & +3\,\% \\
+$t_d$ $+7.5$\,mV, TT [ns] & 0.535 & 0.579 & +8\,\% \\
+$t_d$ $-7.5$\,mV, TT [ns] & 0.513 & 0.561 & +9\,\% \\
+$t_d$ $+7.5$\,mV, SS/$-$40\,$^{\circ}$C [ns] & 0.644 & 0.724 & +12\,\% \\
+$t_d$ $-7.5$\,mV, SS/$-$40\,$^{\circ}$C [ns] & 0.605 & 0.693 & +15\,\% \\
+$t_d$ $+7.5$\,mV, FF/hot [ns] & 0.461 & 0.475 & +3\,\% \\
 \bottomrule
 \end{tabular}
-\caption{Schematic against post-layout results ($t_d$ = decision time) at the 7.5\,mV decision resolution. The ramp bench resolves 0.085\,mV, which is why the schematic shows $\pm0.085$\,mV.}
+\caption{Schematic against post-layout results ($t_d$ = decision time). The ramp bench resolves 0.085\,mV, which is why the schematic shows $\pm0.085$\,mV.}\label{tab:post}
 \end{table}
 
-The systematic offset shift is about $-0.12$\,mV, against the exit criterion of 0.5\,mV. The apparent hysteresis rises from the 0.17\,mV resolution floor to 0.41\,mV, probably residual charge on the output nodes; it is two orders of magnitude below the 7.5\,mV decision resolution. Decision time at 7.5\,mV grows by 3 to 15\,\%, inside the 20\,\% criterion; at inputs below the offset shift (0.02\,mV) it roughly doubles, which is the input falling inside the unresolved band and not a speed loss. Routing the latch on the centre line improved decision time by only 1 to 3 percentage points compared with the first, sparser placement, so the remaining slowdown is mostly diffusion and well capacitance of the devices themselves.
+\begin{figure}[ht]
+\centering
+\includegraphics[width=.9\textwidth]{fig/dt_vid.pdf}
+\caption{Decision time against input difference in three corners. Solid: schematic; dashed: layout.}\label{fig:dtvid}
+\end{figure}
 
-Clock timing on the layout (TT, 1.8\,V): evaluate needs 1\,ns (0.5\,ns fails), reset needs 1\,ns (0.5\,ns: 4 of 6 correct), edges up to 4\,ns are accepted, and the energy is 2.11\,pJ per decision (10.5\,nW at 5\,kHz). At SS, 85\,$^{\circ}$C, 1.62\,V evaluate needs 2\,ns (1\,ns fails at 0.5\,mV), reset needs 2\,ns and the energy is 1.92\,pJ. The strobe requirements of chapter~\ref{ch:results} (clock high $\ge$2\,ns, low $\ge$5\,ns) still hold with margin. Mismatch Monte Carlo and noise were not repeated on the layout: mismatch is a property of the devices, which the layout does not change, and the extracted netlist carries no mismatch parameters.
+\subsection{Clock timing and energy}
+On the layout at TT, 1.8\,V, evaluate needs 1\,ns (0.5\,ns fails), reset needs 1\,ns (0.5\,ns: 4 of 6 decisions correct), edges up to 4\,ns are accepted, and the energy is 2.11\,pJ per decision (10.5\,nW at 5\,kHz). At SS, 85\,$^{\circ}$C, 1.62\,V evaluate needs 2\,ns (1\,ns fails at 0.5\,mV), reset needs 2\,ns and the energy is 1.92\,pJ. The strobe requirements of Chapter~\ref{ch:results} (clock high $\ge$2\,ns, low $\ge$5\,ns) still hold with margin. Mismatch Monte Carlo and noise were not repeated on the layout: mismatch is a property of the devices, which the layout does not change, and the extracted netlist carries no mismatch parameters.
 
-\chapter{Discussion}
+\section{What is left}
+The output latch of the output-latch section of Chapter~\ref{ch:circuit} --- two minimum-size inverters and a NOR latch --- is not part of this layout; it will be drawn as a separate cell. The remaining NMOS rings can be tied to ground, and pin positions will be fixed once the cell is placed in the MPPT chip.
+
+\chapter{Discussion}\label{ch:disc}
 \section{Comparison with the master spec}
 
 \begin{table}[ht]
