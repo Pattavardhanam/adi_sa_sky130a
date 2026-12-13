@@ -1,0 +1,22 @@
+\contentsline {chapter}{\numberline {1}Introduction}{1}{chapter.1}%
+\contentsline {section}{\numberline {1.1}Context and requirements}{1}{section.1.1}%
+\contentsline {section}{\numberline {1.2}Summary of results}{1}{section.1.2}%
+\contentsline {chapter}{\numberline {2}Circuit and design change}{2}{chapter.2}%
+\contentsline {chapter}{\numberline {3}Verification method}{3}{chapter.3}%
+\contentsline {chapter}{\numberline {4}Results}{4}{chapter.4}%
+\contentsline {section}{\numberline {4.1}Input offset (target PDK)}{4}{section.4.1}%
+\contentsline {section}{\numberline {4.2}Decision time at small inputs}{4}{section.4.2}%
+\contentsline {section}{\numberline {4.3}Input common-mode window}{5}{section.4.3}%
+\contentsline {section}{\numberline {4.4}Noise and output latch}{5}{section.4.4}%
+\contentsline {section}{\numberline {4.5}Clock timing, energy and FS/SF corners}{6}{section.4.5}%
+\contentsline {chapter}{\numberline {5}Layout and post-layout verification}{9}{chapter.5}%
+\contentsline {section}{\numberline {5.1}Layout}{9}{section.5.1}%
+\contentsline {section}{\numberline {5.2}Physical verification}{9}{section.5.2}%
+\contentsline {section}{\numberline {5.3}Post-layout simulation}{10}{section.5.3}%
+\contentsline {chapter}{\numberline {6}Discussion}{11}{chapter.6}%
+\contentsline {section}{\numberline {6.1}Comparison with the master spec}{11}{section.6.1}%
+\contentsline {section}{\numberline {6.2}Requirements on other blocks}{11}{section.6.2}%
+\contentsline {section}{\numberline {6.3}Caveats and open items}{11}{section.6.3}%
+\contentsline {chapter}{\numberline {7}Conclusion and future work}{13}{chapter.7}%
+\contentsline {chapter}{\numberline {A}Offset sources and sizing study (stand-in PDK, sandbox)}{15}{appendix.A}%
+\contentsline {chapter}{\numberline {B}Reproducing the results}{16}{appendix.B}%

@@ -1,0 +1,13 @@
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {4.1}{\ignorespaces Worst-case estimate $|\mu |+3\sigma $ of the input offset in all 22 corners. The 5\,mV design goal is dashed.}}{5}{figure.caption.7}%
+\contentsline {figure}{\numberline {4.2}{\ignorespaces Offset versus input common mode in three corners (data of Table~\ref {tab:cm}). The shaded band is the usable window.}}{7}{figure.caption.10}%
+\contentsline {figure}{\numberline {4.3}{\ignorespaces Clock, outputs, M1/M2 drain nodes (net2, net3) and tail (net1) for six decisions (Vid = +7.5, $-$7.5, +2, $-$2, +0.5, $-$0.5\,mV). Left to right: reference (5\,ns/5\,ns), 0.5\,ns evaluate, 0.2\,ns reset, 2\,ns clock edges. Stand-in PDK, TT, 27\,$^{\circ }$C, 1.8\,V.}}{8}{figure.caption.12}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {5.1}{\ignorespaces Placed and routed comparator. Numbers are the transistor indices M1--M11.}}{9}{figure.caption.13}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }

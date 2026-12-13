@@ -36,7 +36,7 @@
 
 \pagestyle{fancy}\fancyhf{}
 \fancyhead[L]{\sffamily\small\color{navy}ADI\_SA StrongARM comparator}
-\fancyhead[R]{\sffamily\small\color{navy}Revision 0.6}
+\fancyhead[R]{\sffamily\small\color{navy}Revision 0.7}
 \fancyfoot[C]{\sffamily\small\color{navy}\thepage}
 \renewcommand{\headrule}{\color{amber}\hrule width\headwidth height 0.8pt}
 \fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\sffamily\small\color{navy}\thepage}\renewcommand{\headrule}{}}
@@ -60,7 +60,7 @@
 {\color{navy}\bfseries Programme} & B.Tech, Electronics and Communication Engineering \\[4pt]
 {\color{navy}\bfseries Institution} & University Visvesvaraya College of Engineering (UVCE), Bengaluru \\[4pt]
 {\color{navy}\bfseries Repository} & \texttt{github.com/Pattavardhanam/adi\_sa\_sky130a} \\[4pt]
-{\color{navy}\bfseries Revision} & 0.6, December 2026 \\
+{\color{navy}\bfseries Revision} & 0.7, December 2026 \\
 \end{tabular}
 \vfill
 \small\color{ink}This report was drafted with the help of an AI model (Claude). The simulations are described in Chapter~\ref{sec:env}.\par\vspace{0.4cm}
@@ -69,7 +69,7 @@
 
 \pagenumbering{roman}
 \chapter*{Abstract}
-The StrongARM latch comparator in the MPPT detection chain originally showed a Monte Carlo input offset of about 6.7\,mV (1$\sigma$), three to four times the 5\,mV design goal. Enlarging only the input pair from 10/0.18 to 75/1.34\,$\mu$m reduces it to 1.00\,mV at TT, 27\,$^{\circ}$C, 1.8\,V, and the worst estimate of $|\mu|+3\sigma$ over 22 process, temperature and supply corners is 4.40\,mV. This report documents the design change, the simulation benches and their results: offset, decision time down to 0.02\,mV inputs, input common-mode window (0.7--0.9\,V), noise (about 0.2\,mV rms), output-latch loading, minimum clock widths and edge rate, and energy per decision (about 2\,pJ). All circuits were simulated in two environments, by the author on the real SKY130A PDK and by an AI model on a stand-in PDK, and the results agree. Layout and post-layout simulation are not yet done.
+The StrongARM latch comparator in the MPPT detection chain originally showed a Monte Carlo input offset of about 6.7\,mV (1$\sigma$), three to four times the 5\,mV design goal. Enlarging only the input pair from 10/0.18 to 75/1.34\,$\mu$m reduces it to 1.00\,mV at TT, 27\,$^{\circ}$C, 1.8\,V, and the worst estimate of $|\mu|+3\sigma$ over 22 process, temperature and supply corners is 4.40\,mV. This report documents the design change, the simulation benches and their results: offset, decision time down to 0.02\,mV inputs, input common-mode window (0.7--0.9\,V), noise (about 0.2\,mV rms), output-latch loading, minimum clock widths and edge rate, and energy per decision (about 2\,pJ). All circuits were simulated in two environments, by the author on the real SKY130A PDK and by an AI model on a stand-in PDK, and the results agree. The layout (46\,$\times$\,37\,$\mu$m) passes DRC, LVS and the antenna check, and post-layout simulation shows an offset shift of $-0.12$\,mV and a decision-time increase of at most 15\,\%.
 
 \tableofcontents
 \listoffigures
@@ -182,7 +182,7 @@ Only target PDK & \multicolumn{3}{p{10.4cm}}{18-corner offset sweep, FS/SF corne
 The agreement shows that the sandbox pipeline and the sizing conclusions are sound. It does not show that the open mismatch model matches silicon: both environments use the same underlying model structure, and neither is a measurement.
 
 
-\chapter{Results}
+\chapter{Results}\label{ch:results}
 \section{Input offset (target PDK)}\label{sec:off}
 
 Bench: \texttt{off.spi} ramps the differential input $-V_{max}\to+V_{max}\to-V_{max}$ over NC clocks at CM = 0.9\,V, samples one decision per clock, and records the Vid at which the decision flips (trip point $= -$offset); ramp step 0.16\,mV. Samples use the flow's seeds ($i\to$ SEED $= i+1$), the same in every corner.
@@ -319,6 +319,60 @@ Waveforms (Fig.~\ref{fig:wave}; \texttt{plot\_timing.py}, run on the stand-in at
 \textbf{FS/SF corners} (offset, 100 samples, $N$ = 99): fs hot 1.62\,V $|\mu|+3\sigma$ = 3.70\,mV; fs cold 1.98\,V 3.11\,mV; sf hot 1.62\,V 4.40\,mV; sf cold 1.98\,V 2.72\,mV. The sf hot result equals FF hot 1.62\,V in every printed figure and fs resembles SS: the offset follows the NMOS corner of the input pair and the PMOS corner has no visible effect, consistent with the pair carrying about 99\,\% of the variance. FS/SF therefore add no new offset information. Latch checks pass at all four points.
 
 
+\chapter{Layout and post-layout verification}\label{ch:layout}
+
+\section{Layout}
+The comparator is drawn in magic with the PDK parametric cells (one cell per transistor group, guard ring included) and routed with a Python generator (\texttt{layout/route\_adi\_sa.py}) that also checks connectivity and spacing before the file is written. The input pair is two separate 10-finger cells, M1 and M2, side by side 0.7\,$\mu$m apart (ring to ring); no dummy fingers and no common-centroid interleaving were used, because the offset budget is set by random mismatch ($\sigma$ = 1.0\,mV, section~\ref{sec:off}) and not by gradients over a 40\,$\mu$m cell. The cross-coupled latch M3--M6 sits on the centre line directly above the pair, so the output nodes OUTP/OUTN are about 4\,$\mu$m of wire. Source and drain strips go to met2 buses, the gate fingers of each device are strapped in met1 and joined by met2, and the cross-coupled gate connections and the clock, supply and ground rails use met3. The cell measures $46.0\times36.7\,\mu$m. Pin positions are not fixed: the cell will be placed in the MPPT chip.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=.8\textwidth]{fig/layout.pdf}
+\caption{Placed and routed comparator. Numbers are the transistor indices M1--M11.}
+\end{figure}
+
+\section{Physical verification}
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}ll@{}}
+\toprule
+Check & Result \\
+\midrule
+Magic DRC (full style) & 0 errors \\
+KLayout DRC (\texttt{sky130A\_mr}) & 0 violations \\
+LVS, layout against schematic (netgen) & circuits match uniquely: 11 devices, 10 nets, 7 pins \\
+Antenna check & 0 errors \\
+LVS of the extracted netlist (with parasitic capacitors) & match \\
+\bottomrule
+\end{tabular}
+\caption{Physical verification of the final layout, run by the author on the target PDK.}
+\end{table}
+Only the guard ring of M7 and the n-wells of the PMOS devices are tied to a supply explicitly; the other NMOS rings sit on the common substrate. The first routing attempt failed magic DRC (204 errors) because the contact layers were drawn at the bare cut size instead of the size magic expects, including enclosure (0.26\,$\mu$m for via1, 0.28\,$\mu$m for via2); KLayout, which uses the real cut size, was clean throughout.
+
+\section{Post-layout simulation}
+The extracted netlist (parasitic capacitance only, no mismatch) is simulated with the same benches as the schematic.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}lccc@{}}
+\toprule
+ & Schematic & Layout & Change \\
+\midrule
+Trip point, up / down [mV] & +0.085 / $-$0.085 & +0.085 / $-$0.325 & \\
+Offset (mid) [mV] & 0.00 & $-$0.12 & \\
+td $+7.5$\,mV, TT [ns] & 0.535 & 0.579 & +8\,\% \\
+td $-7.5$\,mV, TT [ns] & 0.513 & 0.561 & +9\,\% \\
+td $+7.5$\,mV, SS/$-$40\,$^{\circ}$C [ns] & 0.644 & 0.724 & +12\,\% \\
+td $-7.5$\,mV, SS/$-$40\,$^{\circ}$C [ns] & 0.605 & 0.693 & +15\,\% \\
+td $+7.5$\,mV, FF/hot [ns] & 0.461 & 0.475 & +3\,\% \\
+\bottomrule
+\end{tabular}
+\caption{Schematic against post-layout results ($t_d$ = decision time) at the 7.5\,mV decision resolution. The ramp bench resolves 0.085\,mV, which is why the schematic shows $\pm0.085$\,mV.}
+\end{table}
+
+The systematic offset shift is about $-0.12$\,mV, against the exit criterion of 0.5\,mV. The apparent hysteresis rises from the 0.17\,mV resolution floor to 0.41\,mV, probably residual charge on the output nodes; it is two orders of magnitude below the 7.5\,mV decision resolution. Decision time at 7.5\,mV grows by 3 to 15\,\%, inside the 20\,\% criterion; at inputs below the offset shift (0.02\,mV) it roughly doubles, which is the input falling inside the unresolved band and not a speed loss. Routing the latch on the centre line improved decision time by only 1 to 3 percentage points compared with the first, sparser placement, so the remaining slowdown is mostly diffusion and well capacitance of the devices themselves.
+
+Clock timing on the layout (TT, 1.8\,V): evaluate needs 1\,ns (0.5\,ns fails), reset needs 1\,ns (0.5\,ns: 4 of 6 correct), edges up to 4\,ns are accepted, and the energy is 2.11\,pJ per decision (10.5\,nW at 5\,kHz). At SS, 85\,$^{\circ}$C, 1.62\,V evaluate needs 2\,ns (1\,ns fails at 0.5\,mV), reset needs 2\,ns and the energy is 1.92\,pJ. The strobe requirements of chapter~\ref{ch:results} (clock high $\ge$2\,ns, low $\ge$5\,ns) still hold with margin. Mismatch Monte Carlo and noise were not repeated on the layout: mismatch is a property of the devices, which the layout does not change, and the extracted netlist carries no mismatch parameters.
+
 \chapter{Discussion}
 \section{Comparison with the master spec}
 
@@ -364,7 +418,7 @@ The 5\,mV figure is a design goal in the master spec's error budget (comparator 
 \item The offset growth with common mode is attributed to the current-factor mismatch term rising with overdrive; this was not checked by decomposition. The loading mechanism of the NAND latch and the cause of the slow-edge offset shift were not isolated by experiment.
 \item Minimum evaluate width is known only to lie between 0.5 and 1\,ns on the target PDK (1\,ns is the first passing width tried); minimum reset width is 1.5\,ns at the worst point (steps of 0.25\,ns).
 \item Energy excludes the clock driver and input drive. Noise assumes $g_m$ = 1\,mS and 4.1\,nV/$\sqrt{\text{Hz}}$ and excludes latch and kT/C noise: an estimate, not sign-off.
-\item Not done: kickback simulation (judged irrelevant by analysis: one decision per 200\,$\mu$s into 0.6\,pF), layout and LPE simulation, the buffered latch in the schematic, the sizing record ($I_D$, operating regions) required by the \S16 checklist.
+\item Not done: kickback simulation (judged irrelevant by analysis: one decision per 200\,$\mu$s into 0.6\,pF), post-layout noise and the layout of the buffered latch, the buffered latch in the schematic, the sizing record ($I_D$, operating regions) required by the \S16 checklist.
 \end{itemize}
 
 
@@ -374,7 +428,7 @@ Enlarging the input pair of the StrongARM comparator to 75/1.34\,$\mu$m, with no
 \textbf{Next steps.}
 \begin{itemize}
 \item Add the buffered NOR SR latch (inverters 0.42/0.84\,$\mu$m, NOR 0.84/3.36\,$\mu$m) to the schematic.
-\item Lay out M1/M2 (75/1.34\,$\mu$m) as an interdigitated common-centroid pair with dummies, run DRC and LVS, extract parasitics and repeat the offset, decision-time and timing benches. The spec's exit criterion is post-layout within 20\,\% of the schematic.
+\item Add the buffered NOR SR latch to the layout, fix the pin positions when the cell is placed in the MPPT chip, and repeat the post-layout benches with the latch included.
 \item Feed the common-mode window and the strobe requirements into the subtractor and clock-generator specifications of the master spec.
 \item Complete the sizing record ($I_D$ and operating regions of every device) required by the spec checklist.
 \end{itemize}
