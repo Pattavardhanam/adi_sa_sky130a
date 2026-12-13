@@ -34,6 +34,13 @@ def parse_mag(path):
     return layers, uses
 
 _, uses = parse_mag(TOP)
+# compact placement (um): rings 0.7 apart, nwell 0.6-0.8 from NMOS taps, latch devices pulled to the centre line
+PLACE = {7: (0, 0), 1: (-9.155, 8.69), 2: (9.155, 8.69), 8: (-19.83, 8.69), 11: (19.83, 8.69),
+         3: (-3.45, 17.38), 4: (3.45, 17.38), 5: (-3.45, 24.945), 6: (3.45, 24.945),
+         9: (-8.575, 24.945), 10: (8.575, 24.945)}
+for u in uses:
+    n = int(u['inst'][2:]); u['tx'], u['ty'] = int(round(PLACE[n][0] * 200)), int(round(PLACE[n][1] * 200))
+    u['lines'] = [('transform 1 0 %d 0 1 %d' % (u['tx'], u['ty'])) if l.split()[0] == 'transform' else l for l in u['lines']]
 cells = {}
 def cell(name):
     if name not in cells: cells[name] = parse_mag(os.path.join(D, name + '.mag'))[0]
@@ -129,10 +136,10 @@ def ring_tie(d, net, corner, band, jog_x):
 M = lambda n: devs['XM%d' % n]
 
 # ================================================================ routing
-Y_TR1 = M(7).cy + H(5.5)
+Y_TR1 = ((M(7).strips[0][3] - H(0.16)) + (M(1).strips[0][1] + H(0.16))) // 2
 Y_NH = M(1).cy + H(4.85)
-YC_P, YC_N = M(3).cy + H(4.8), M(3).cy + H(5.8)
-Y_CLK = M(7).cy - H(4.5); Y_VSS = M(7).cy - H(6.5); Y_VDD = M(5).cy + H(5.65)
+YC_P, YC_N = M(3).cy + H(3.6), M(3).cy + H(4.4)
+Y_CLK = M(7).cy - H(4.5); Y_VSS = M(7).cy - H(6.5); Y_VDD = M(5).cy + H(4.6)
 XTL, XTR = M(8).cx - H(2.96), M(11).cx + H(2.96)
 X_LINK1 = M(1).cx - H(9.0); X_LINK2 = M(2).cx + H(9.0)
 X_COLN = M(3).cx + H(2.6)
@@ -149,7 +156,7 @@ for k in (1, 2):
 for (a, b, c, net, dstrip) in ((1, 3, 8, 'net2', 1), (2, 4, 11, 'net3', 0)):
     ya = bus(M(a), odd(M(a)), 'top', net)
     yb = bus(M(b), even(M(b)), 'bot', net)
-    m2v(M(a).cx, ya, yb, net)
+    m2v(M(a).cx, ya, Y_NH, net); m2h(M(a).cx, M(b).cx, Y_NH, net); m2v(M(b).cx, Y_NH, yb, net)
     xd = sx(M(c), dstrip)
     yd = bus(M(c), [dstrip], 'top', net)
     m2v(xd, yd, Y_NH, net)
