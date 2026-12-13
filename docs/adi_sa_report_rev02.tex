@@ -333,13 +333,13 @@ The comparator is drawn in magic with the PDK parametric cells (one cell per tra
 \section{Physical verification}
 \begin{table}[ht]
 \centering
-\begin{tabular}{@{}ll@{}}
+\begin{tabular}{@{}p{.5\textwidth}p{.4\textwidth}@{}}
 \toprule
 Check & Result \\
 \midrule
 Magic DRC (full style) & 0 errors \\
 KLayout DRC (\texttt{sky130A\_mr}) & 0 violations \\
-LVS, layout against schematic (netgen) & circuits match uniquely: 11 devices, 10 nets, 7 pins \\
+LVS, layout against schematic (netgen) & match: 11 devices, 10 nets, 7 pins \\
 Antenna check & 0 errors \\
 LVS of the extracted netlist (with parasitic capacitors) & match \\
 \bottomrule
