@@ -124,6 +124,8 @@ def gate_link(d, net, xlink):
     m2v(xlink, yb, yt, net)
     return yb, yt
 
+RINGS = defaultdict(list)   # device -> met1 pads sitting on its guard-ring li1 (same node)
+
 def ring_tie(d, net, corner, band, jog_x):
     bb = d.ring.bounds
     seg = H(0.48)
@@ -132,6 +134,18 @@ def ring_tie(d, net, corner, band, jog_x):
     add('viali', rect_c(xc, yc, H(0.17), H(0.17)), net)
     via1(xc, yc, net)
     m2h(xc, jog_x, yc, net)
+    RINGS[d.name].append(rect_c(xc, yc, PAD, PAD))
+    return xc, yc
+
+def ring_pad(d, net, corner, band):
+    bb = d.ring.bounds
+    seg = H(0.48)
+    xc = int(bb[0]) + seg // 2 if corner == 'L' else int(bb[2]) - seg // 2
+    yc = int(bb[3]) - H(0.085) if band == 'top' else int(bb[1]) + H(0.085)
+    add('viali', rect_c(xc, yc, H(0.17), H(0.17)), net)
+    add('metal1', rect_c(xc, yc, PAD, PAD), net)
+    RINGS[d.name].append(rect_c(xc, yc, PAD, PAD))
+    return xc, yc
 
 M = lambda n: devs['XM%d' % n]
 
@@ -216,6 +230,19 @@ m3h(min(vdd_x) - H(0.2), max(vdd_x) + H(0.2), Y_VDD, 'VDD', w=H(0.6))
 dv = M(7); y = bus(dv, even(dv), 'bot', 'VSS'); m2v(dv.cx, y, Y_VSS, 'VSS'); via2(dv.cx, Y_VSS, 'VSS')
 ring_tie(dv, 'VSS', 'R', 'bot', dv.cx)
 m3h(dv.cx - H(1.5), dv.cx + H(1.5), Y_VSS, 'VSS', w=H(0.6))
+# tie M1-M4 rings to VSS: M1/M2 outer-bottom corners down to the rail, M3/M4 bridged to M1/M2 in met1
+vss_x = []
+for a, b, ca, cb, side in ((1, 3, 'L', 'R', 'R'), (2, 4, 'R', 'L', 'L')):
+    xo, yo = ring_tie(M(a), 'VSS', ca, 'bot', M(a).cx - H(8.805) + H(0.24) if ca == 'L' else M(a).cx + H(8.805) - H(0.24))
+    m2v(xo, yo, Y_VSS, 'VSS'); via2(xo, Y_VSS, 'VSS'); vss_x.append(xo)
+    x1, y1 = ring_pad(M(a), 'VSS', side, 'top')
+    x3, y3 = ring_pad(M(b), 'VSS', 'R' if a == 1 else 'L', 'bot')
+    ym = (y1 + y3) // 2
+    add('metal1', (min(x1, x3) - PAD // 2, y1, max(x1, x3) + PAD // 2, y1 + PAD // 2 + 1), 'VSS') if False else None
+    add('metal1', (x1 - PAD // 2, y1, x1 + PAD // 2, ym + PAD // 2), 'VSS')
+    add('metal1', (min(x1, x3) - PAD // 2, ym - PAD // 2, max(x1, x3) + PAD // 2, ym + PAD // 2), 'VSS')
+    add('metal1', (x3 - PAD // 2, ym, x3 + PAD // 2, y3 + PAD // 2), 'VSS')
+m3h(min(vss_x), max(vss_x), Y_VSS, 'VSS', w=H(0.6))
 
 # ================================================================ self check
 shapes = []   # [layer, geom, net, termnet, inst, bounds]
@@ -258,6 +285,9 @@ for (vl, lo, hi) in (('via1', 'metal1', 'metal2'), ('via2', 'metal2', 'metal3'))
             for j in hit: union(i, j)
 for n in (8, 9, 10, 11):      # one poly finger: top pad <-> bottom pad
     ids = [i for i in range(N) if shapes[i][4] == 'XM%d' % n and shapes[i][0] == 'metal1' and shapes[i][3] == 'CLK']
+    for j in ids[1:]: union(ids[0], j)
+for dn, rl in RINGS.items():
+    ids = [i for i in range(N) if shapes[i][0] == 'metal1' and shapes[i][4] is None and tuple(shapes[i][5]) in set(rl)]
     for j in ids[1:]: union(ids[0], j)
 comp = defaultdict(list)
 for i in range(N): comp[find(i)].append(i)

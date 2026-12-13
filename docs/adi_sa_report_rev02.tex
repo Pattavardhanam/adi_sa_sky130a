@@ -432,7 +432,7 @@ The transistors are not drawn polygon by polygon. The PDK parametric cells of ma
 \begin{itemize}
 \item \textbf{Two separate input transistors, no dummies, no interleaving.} The offset budget is set by random mismatch ($\sigma$ = 1.0\,mV, Section~\ref{sec:off}); systematic gradients over a cell of 40\,$\mu$m would add a few tenths of a millivolt at most. M1 and M2 are placed as close as the rules allow (0.7\,$\mu$m ring to ring) and mirrored about the centre line, so that both see the same environment. Interleaving the fingers (A--B--B--A) would help against gradients but needs new cells, more routing and costs parasitic capacitance on the input nodes; dummy fingers would improve the matching of the outer fingers, which on a 10-finger device is a small effect.
 \item \textbf{Latch on the centre line.} The cross-coupled latch M3--M6 is the speed-critical part and its outputs are the nodes that carry the largest voltage swing. It is placed directly above the centre of the input pair, so the cross-coupling wires are about 4\,$\mu$m long.
-\item \textbf{Guard rings and substrate.} Every parametric cell carries its own guard ring. The PMOS rings (n-wells) and the ring of the tail transistor M7 are tied to the supply; the other NMOS rings sit on the common substrate. Tying them to ground explicitly is possible and costs only a few small wires; it was left out in this revision.
+\item \textbf{Guard rings and substrate.} Every parametric cell carries its own guard ring. The PMOS rings (n-wells) are tied to VDD and all NMOS rings (M1--M4 and M7) to VSS. M1 and M2 reach the ground rail through their outer corners, and M3/M4 are bridged to the rings of M1/M2 in metal 1, so that the whole substrate near the cell is held at one potential and the n-type and p-type bodies match the schematic.
 \item \textbf{Pins.} Pin positions are not fixed: the cell will be placed inside the MPPT chip and the pins will follow the chip floorplan.
 \end{itemize}
 
@@ -522,7 +522,7 @@ $t_d$ $+7.5$\,mV, FF/hot [ns] & 0.461 & 0.475 & +3\,\% \\
 On the layout at TT, 1.8\,V, evaluate needs 1\,ns (0.5\,ns fails), reset needs 1\,ns (0.5\,ns: 4 of 6 decisions correct), edges up to 4\,ns are accepted, and the energy is 2.11\,pJ per decision (10.5\,nW at 5\,kHz). At SS, 85\,$^{\circ}$C, 1.62\,V evaluate needs 2\,ns (1\,ns fails at 0.5\,mV), reset needs 2\,ns and the energy is 1.92\,pJ. The strobe requirements of Chapter~\ref{ch:results} (clock high $\ge$2\,ns, low $\ge$5\,ns) still hold with margin. Mismatch Monte Carlo and noise were not repeated on the layout: mismatch is a property of the devices, which the layout does not change, and the extracted netlist carries no mismatch parameters.
 
 \section{What is left}
-The output latch of the output-latch section of Chapter~\ref{ch:circuit} --- two minimum-size inverters and a NOR latch --- is not part of this layout; it will be drawn as a separate cell. The remaining NMOS rings can be tied to ground, and pin positions will be fixed once the cell is placed in the MPPT chip.
+The output latch of the output-latch section of Chapter~\ref{ch:circuit} --- two minimum-size inverters and a NOR latch --- is not part of this layout; it will be drawn as a separate cell. Pin positions will be fixed once the cell is placed in the MPPT chip.
 
 \chapter{Discussion}\label{ch:disc}
 \section{Comparison with the master spec}
