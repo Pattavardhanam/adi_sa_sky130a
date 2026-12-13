@@ -71,7 +71,7 @@ def py(p): return (p[1] + p[3]) // 2
 R = defaultdict(list)       # layer -> [(rect, net)]
 def add(layer, r, net): R[layer].append((tuple(r), net))
 def rect_c(cx, cy, w, h): return (cx - w // 2, cy - h // 2, cx - w // 2 + w, cy - h // 2 + h)
-PAD = H(0.32); V1 = H(0.26); V2 = H(0.28)   # magic draws contacts incl. enclosure; P3 = H(0.4); W2 = H(0.32)
+PAD = H(0.32); V1 = H(0.26); V2 = H(0.28); P3 = H(0.4); W2 = H(0.32)
 
 def via1(x, y, net):
     add('metal1', rect_c(x, y, PAD, PAD), net)
