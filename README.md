@@ -87,7 +87,7 @@ connectivity and rule checks before writing the `.mag` file.
 ## How it plugs into the MPPT controller
 
 The comparator is a frozen macro. The MPPT chip places it as a block and puts
-a small SR latch next to OUTP/OUTN, built from `sky130_fd_pr`-compatible
+a small SR latch next to OUTP/OUTN, built from `sky130_fd_sc_hd`
 standard cells (two inverters and two NOR2 gates), so the latch stays within a
 few micrometres of the dynamic outputs. The MPPT clock supplies CLK; the
 signals the controller needs are the latched decision and its complement.
