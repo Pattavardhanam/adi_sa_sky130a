@@ -162,7 +162,7 @@ company="pattavardhanam"}
 C {devices/ipin.sym} 440 -680 0 0 {name=p1 lab=VDD
 }
 C {devices/ipin.sym} 100 -100 0 0 {name=p2 lab=VSS}
-C {/home/pattavardhanam/pdk/sky130B/libs.tech/xschem/sky130_fd_pr/nfet_01v8.sym} 470 -270 0 0 {name=M1
+C {sky130_fd_pr/nfet_01v8.sym} 470 -270 0 0 {name=M1
 L=1.34
 W=75
 nf=10
@@ -176,7 +176,7 @@ sa=0 sb=0 sd=0
 model=nfet_01v8
 spiceprefix=X
 }
-C {/home/pattavardhanam/pdk/sky130B/libs.tech/xschem/sky130_fd_pr/nfet_01v8.sym} 680 -270 0 1 {name=M2
+C {sky130_fd_pr/nfet_01v8.sym} 680 -270 0 1 {name=M2
 L=1.34
 W=75
 nf=10
@@ -190,7 +190,7 @@ sa=0 sb=0 sd=0
 model=nfet_01v8
 spiceprefix=X
 }
-C {/home/pattavardhanam/pdk/sky130B/libs.tech/xschem/sky130_fd_pr/nfet_01v8.sym} 510 -380 0 1 {name=M3
+C {sky130_fd_pr/nfet_01v8.sym} 510 -380 0 1 {name=M3
 L=0.18
 W=20
 nf=4
@@ -204,7 +204,7 @@ sa=0 sb=0 sd=0
 model=nfet_01v8
 spiceprefix=X
 }
-C {/home/pattavardhanam/pdk/sky130B/libs.tech/xschem/sky130_fd_pr/nfet_01v8.sym} 640 -380 0 0 {name=M4
+C {sky130_fd_pr/nfet_01v8.sym} 640 -380 0 0 {name=M4
 L=0.18
 W=20
 nf=4
@@ -218,7 +218,7 @@ sa=0 sb=0 sd=0
 model=nfet_01v8
 spiceprefix=X
 }
-C {/home/pattavardhanam/pdk/sky130B/libs.tech/xschem/sky130_fd_pr/pfet_01v8.sym} 510 -550 0 1 {name=M5
+C {sky130_fd_pr/pfet_01v8.sym} 510 -550 0 1 {name=M5
 L=0.18
 W=40
 nf=8
@@ -232,7 +232,7 @@ sa=0 sb=0 sd=0
 model=pfet_01v8
 spiceprefix=X
 }
-C {/home/pattavardhanam/pdk/sky130B/libs.tech/xschem/sky130_fd_pr/pfet_01v8.sym} 640 -550 0 0 {name=M6
+C {sky130_fd_pr/pfet_01v8.sym} 640 -550 0 0 {name=M6
 L=0.18
 W=40
 nf=8
@@ -246,7 +246,7 @@ sa=0 sb=0 sd=0
 model=pfet_01v8
 spiceprefix=X
 }
-C {/home/pattavardhanam/pdk/sky130B/libs.tech/xschem/sky130_fd_pr/nfet_01v8.sym} 560 -160 0 0 {name=M7
+C {sky130_fd_pr/nfet_01v8.sym} 560 -160 0 0 {name=M7
 L=0.18
 W=20
 nf=4
@@ -260,7 +260,7 @@ sa=0 sb=0 sd=0
 model=nfet_01v8
 spiceprefix=X
 }
-C {/home/pattavardhanam/pdk/sky130B/libs.tech/xschem/sky130_fd_pr/pfet_01v8.sym} 220 -550 0 0 {name=M8
+C {sky130_fd_pr/pfet_01v8.sym} 220 -550 0 0 {name=M8
 L=0.18
 W=5
 nf=1
@@ -274,7 +274,7 @@ sa=0 sb=0 sd=0
 model=pfet_01v8
 spiceprefix=X
 }
-C {/home/pattavardhanam/pdk/sky130B/libs.tech/xschem/sky130_fd_pr/pfet_01v8.sym} 330 -550 0 0 {name=M9
+C {sky130_fd_pr/pfet_01v8.sym} 330 -550 0 0 {name=M9
 L=0.18
 W=5
 nf=1
@@ -288,7 +288,7 @@ sa=0 sb=0 sd=0
 model=pfet_01v8
 spiceprefix=X
 }
-C {/home/pattavardhanam/pdk/sky130B/libs.tech/xschem/sky130_fd_pr/pfet_01v8.sym} 820 -550 0 1 {name=M10
+C {sky130_fd_pr/pfet_01v8.sym} 820 -550 0 1 {name=M10
 L=0.18
 W=5
 nf=1
@@ -302,7 +302,7 @@ sa=0 sb=0 sd=0
 model=pfet_01v8
 spiceprefix=X
 }
-C {/home/pattavardhanam/pdk/sky130B/libs.tech/xschem/sky130_fd_pr/pfet_01v8.sym} 930 -550 0 1 {name=M11
+C {sky130_fd_pr/pfet_01v8.sym} 930 -550 0 1 {name=M11
 L=0.18
 W=5
 nf=1
