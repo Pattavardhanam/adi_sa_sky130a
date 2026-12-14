@@ -16,3 +16,8 @@ work/lvs
 work/gds
 work/drc
 work/xsch
+!docs/fig/*.pdf
+docs/*.aux
+docs/*.fls
+docs/*.fdb_latexmk
+docs/*.synctex.gz
