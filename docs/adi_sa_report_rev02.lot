@@ -1,22 +1,22 @@
 \addvspace {10\p@ }
 \contentsline {table}{\numberline {1.1}{\ignorespaces Requirements and results at a glance.}}{2}{table.caption.3}%
 \addvspace {10\p@ }
-\contentsline {table}{\numberline {2.1}{\ignorespaces Device sizes of the comparator before and after the change.}}{6}{table.caption.9}%
+\contentsline {table}{\numberline {2.1}{\ignorespaces Device sizes of the comparator before and after the change.}}{5}{table.caption.9}%
 \addvspace {10\p@ }
-\contentsline {table}{\numberline {3.1}{\ignorespaces The two simulation environments.}}{7}{table.caption.11}%
-\contentsline {table}{\numberline {3.2}{\ignorespaces Cross-check between the two environments.}}{8}{table.caption.12}%
+\contentsline {table}{\numberline {3.1}{\ignorespaces The two simulation environments.}}{8}{table.caption.11}%
+\contentsline {table}{\numberline {3.2}{\ignorespaces Cross-check between the two environments.}}{9}{table.caption.12}%
 \addvspace {10\p@ }
-\contentsline {table}{\numberline {4.1}{\ignorespaces Offset over process, temperature and supply: standard deviation $\sigma $ and $|\mu |+3\sigma $ in mV; $N$ = Monte Carlo samples.}}{9}{table.caption.13}%
-\contentsline {table}{\numberline {4.2}{\ignorespaces Decision time of the comparator (ns), nominal devices.}}{10}{table.caption.15}%
-\contentsline {table}{\numberline {4.3}{\ignorespaces Offset versus input common mode, 20 samples per point (mV).}}{11}{table.caption.16}%
-\contentsline {table}{\numberline {4.4}{\ignorespaces Clock timing limits, energy per decision.}}{12}{table.caption.18}%
+\contentsline {table}{\numberline {4.1}{\ignorespaces Offset over process, temperature and supply: standard deviation $\sigma $ and $|\mu |+3\sigma $ in mV; $N$ = Monte Carlo samples.}}{10}{table.caption.13}%
+\contentsline {table}{\numberline {4.2}{\ignorespaces Decision time of the comparator (ns), nominal devices.}}{11}{table.caption.15}%
+\contentsline {table}{\numberline {4.3}{\ignorespaces Offset versus input common mode, 20 samples per point (mV).}}{12}{table.caption.16}%
+\contentsline {table}{\numberline {4.4}{\ignorespaces Clock timing limits, energy per decision.}}{13}{table.caption.18}%
 \addvspace {10\p@ }
-\contentsline {table}{\numberline {5.1}{\ignorespaces Physical verification of the final layout, run by the author on the target PDK.}}{16}{table.caption.24}%
-\contentsline {table}{\numberline {5.2}{\ignorespaces Schematic against post-layout results ($t_d$ = decision time). The ramp bench resolves 0.085\,mV, which is why the schematic shows $\pm 0.085$\,mV.}}{18}{table.caption.25}%
+\contentsline {table}{\numberline {5.1}{\ignorespaces Physical verification of the final layout, run by the author on the target PDK.}}{20}{table.caption.24}%
+\contentsline {table}{\numberline {5.2}{\ignorespaces Schematic against post-layout results ($t_d$ = decision time). The ramp bench resolves 0.085\,mV, which is why the schematic shows $\pm 0.085$\,mV.}}{20}{table.caption.25}%
 \addvspace {10\p@ }
-\contentsline {table}{\numberline {6.1}{\ignorespaces Results against the master spec lines.}}{20}{table.caption.27}%
+\contentsline {table}{\numberline {6.1}{\ignorespaces Results against the master spec lines.}}{22}{table.caption.27}%
 \addvspace {10\p@ }
 \addvspace {10\p@ }
-\contentsline {table}{\numberline {A.1}{\ignorespaces Input-pair sizing study (stand-in PDK).}}{24}{table.caption.29}%
+\contentsline {table}{\numberline {A.1}{\ignorespaces Input-pair sizing study (stand-in PDK).}}{26}{table.caption.29}%
 \addvspace {10\p@ }
-\contentsline {table}{\numberline {B.1}{\ignorespaces Commands and the results they produce.}}{25}{table.caption.30}%
+\contentsline {table}{\numberline {B.1}{\ignorespaces Commands and the results they produce.}}{27}{table.caption.30}%
