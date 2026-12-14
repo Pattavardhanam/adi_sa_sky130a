@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Figures for the report from ../sim/ADI_SA/results (run from docs/). Writes fig/corners.pdf, fig/cm.pdf."""
+"""Figures for the report from ../sim/ADI_SA/results (run from report/). Writes fig/corners.pdf, fig/cm.pdf."""
 import csv, glob, os, re, statistics as st
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt

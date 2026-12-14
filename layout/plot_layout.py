@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Plot ADI_SA.mag (placed + routed) to docs/fig/layout.pdf"""
+"""Plot ADI_SA.mag (placed + routed) to report/fig/layout.pdf"""
 import os, sys
 sys.argv=[sys.argv[0],'--check-only']
 import matplotlib; matplotlib.use('Agg')
@@ -22,4 +22,4 @@ ax.set_aspect('equal'); ax.autoscale_view(); ax.set_xlim(-24,24); ax.set_ylim(-8
 ax.set_xlabel('x [$\\mu$m]'); ax.set_ylabel('y [$\\mu$m]')
 from matplotlib.lines import Line2D
 ax.legend(handles=[Line2D([0],[0],c='#9a9a9a',lw=6,label='met1'),Line2D([0],[0],c='#1f3a6e',lw=6,alpha=.6,label='met2'),Line2D([0],[0],c='#d98a00',lw=6,alpha=.7,label='met3'),Line2D([0],[0],c='#fff3d6',lw=6,label='nwell')],fontsize=7,loc='lower right',ncol=2)
-plt.tight_layout(); plt.savefig(os.path.join(here,'..','docs','fig','layout.pdf')); print('ok')
+plt.tight_layout(); plt.savefig(os.path.join(here,'..','report','fig','layout.pdf')); print('ok')

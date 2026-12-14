@@ -110,8 +110,8 @@ Any design that needs a clocked comparator can use it as is:
 | Layout | `design/ADI_SA_SKY130A/ADI_SA.mag` |
 | Layout generator and checks | `layout/route_adi_sa.py` |
 | Simulations (offset, timing, corners, noise, Monte Carlo) | `sim/ADI_SA/` |
-| Technical report (LaTeX source) | `docs/adi_sa_report_rev02.tex` |
-| Layout plan | `docs/adi_sa_layout_plan.tex` |
+| Technical report (LaTeX source) | `report/adi_sa_report_rev02.tex` |
+| Layout plan | `report/adi_sa_layout_plan.tex` |
 
 Reproduce from `work/`: `make xsch cdl lview drc gds lvs ant lpe`, and
 `cicsim run --name off Lay Gt Ktt Tt Vt` for post-layout benches.

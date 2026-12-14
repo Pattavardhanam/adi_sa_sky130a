@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Extra report figures. Run from docs/:  python3 make_figs2.py   (needs layout/ and sim results)"""
+"""Extra report figures. Run from report/:  python3 make_figs2.py   (needs layout/ and sim results)"""
 import csv, os, statistics as st, subprocess, math
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the StrongARM schematic (fig/schematic.pdf). Run from docs/."""
+"""Draws the StrongARM schematic (fig/schematic.pdf). Run from report/."""
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Circle
